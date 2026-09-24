@@ -18,10 +18,11 @@ BEGIN
         BLOCK "0C0A04B0"
         BEGIN
             VALUE "CompanyName", "stopt1mon-design"
-            VALUE "FileDescription", "Crosshair T1"
+            VALUE "Comments", "Codigo abierto (MIT): https://github.com/stopt1mon-design/CrossHairT1"
+            VALUE "FileDescription", "Crosshair T1 - mira superpuesta"
             VALUE "FileVersion", "1.0.0"
             VALUE "InternalName", "CrosshairT1"
-            VALUE "LegalCopyright", "MIT"
+            VALUE "LegalCopyright", "Copyright (c) 2026 stopt1mon-design. Licencia MIT"
             VALUE "OriginalFilename", "CrosshairT1.exe"
             VALUE "ProductName", "Crosshair T1"
             VALUE "ProductVersion", "1.0.0"

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Informar de un problema de seguridad
+    url: https://github.com/stopt1mon-design/CrossHairT1/security/advisories/new
+    about: Los fallos de seguridad se informan en privado, no en un issue público.
