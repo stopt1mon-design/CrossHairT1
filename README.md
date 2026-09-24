@@ -1,6 +1,6 @@
 # Crosshair T1
 
-Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin telemetría y sin conexión a internet. Solo usa bibliotecas que ya trae Windows y ocupa un único `.exe` de menos de 400 KB, sin instalador.
+Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin telemetría y sin conexión a internet. Solo usa bibliotecas que ya trae Windows y ocupa un único `.exe` de unos 400 KB, sin instalador.
 
 ![Crosshair T1: ventana de configuración, mira en el centro y ventana mini](docs/captura.png)
 
@@ -47,8 +47,9 @@ ctest --test-dir build -C Release
 **Con MinGW-w64** (también desde Linux):
 
 ```sh
+x86_64-w64-mingw32-windres res/app.rc -O coff -o app.res.o
 x86_64-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -s \
-  src/main.cpp src/ui.cpp src/config.cpp src/crosshair.cpp -o CrosshairT1.exe \
+  src/main.cpp src/ui.cpp src/config.cpp src/crosshair.cpp app.res.o -o CrosshairT1.exe \
   -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32
 ```
 
@@ -63,6 +64,7 @@ Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y 
 | `src/ui.cpp` | Ventana mini y ventana de configuración (GDI+) |
 | `src/config.cpp` | Lectura y guardado de `crosshair.ini`, plantillas |
 | `tests/crosshair_test.cpp` | Pruebas del dibujo y de los códigos de CS2 |
+| `res/` | Icono, manifiesto y datos de versión del `.exe` (`tools/make_icon.cpp` regenera el icono) |
 
 ## Anti-cheat
 

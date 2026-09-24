@@ -132,40 +132,8 @@ void SaveNow() {
     g.savedTime = ConfigWriteTime();
 }
 
-HICON MakeIcon(int size) {
-    Crosshair c;
-    c.color = Rgb{229, 72, 77};
-    c.thickness = std::max(2, size / 8);
-    c.gap = size / 8;
-    c.length = size / 2 - c.gap - 2;
-    c.centerDot = true;
-    Canvas canvas;
-    RenderCrosshair(c, canvas);
-
-    BITMAPINFO bi = {};
-    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-    bi.bmiHeader.biWidth = size;
-    bi.bmiHeader.biHeight = -size;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    void* bits = nullptr;
-    HBITMAP color = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (!color || !bits) return LoadIcon(nullptr, IDI_APPLICATION);
-    auto* dst = static_cast<uint32_t*>(bits);
-    int offset = (canvas.side - size) / 2;
-    for (int y = 0; y < size; ++y) {
-        for (int x = 0; x < size; ++x) {
-            int sx = x + offset, sy = y + offset;
-            bool inside = sx >= 0 && sy >= 0 && sx < canvas.side && sy < canvas.side;
-            dst[y * size + x] = inside ? canvas.px[sy * canvas.side + sx] : 0;
-        }
-    }
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
-    ICONINFO ii = {TRUE, 0, 0, mask, color};
-    HICON icon = CreateIconIndirect(&ii);
-    DeleteObject(mask);
-    DeleteObject(color);
+HICON LoadAppIcon(int size) {
+    HICON icon = static_cast<HICON>(LoadImageW(g.instance, MAKEINTRESOURCEW(1), IMAGE_ICON, size, size, 0));
     return icon ? icon : LoadIcon(nullptr, IDI_APPLICATION);
 }
 
@@ -370,8 +338,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     EnableDpiAwareness();
     g.instance = instance;
-    g.iconSmall = MakeIcon(16);
-    g.iconLarge = MakeIcon(32);
+    g.iconSmall = LoadAppIcon(GetSystemMetrics(SM_CXSMICON));
+    g.iconLarge = LoadAppIcon(GetSystemMetrics(SM_CXICON));
     bool existed = LoadSettings(g.settings);
     g.savedTime = ConfigWriteTime();
 

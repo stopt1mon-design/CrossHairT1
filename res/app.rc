@@ -1,0 +1,34 @@
+// Recursos del ejecutable: icono, manifiesto y datos de versión.
+#include <windows.h>
+
+1 ICON "icon.ico"
+1 RT_MANIFEST "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "0C0A04B0"
+        BEGIN
+            VALUE "CompanyName", "stopt1mon-design"
+            VALUE "FileDescription", "Crosshair T1"
+            VALUE "FileVersion", "1.0.0"
+            VALUE "InternalName", "CrosshairT1"
+            VALUE "LegalCopyright", "MIT"
+            VALUE "OriginalFilename", "CrosshairT1.exe"
+            VALUE "ProductName", "Crosshair T1"
+            VALUE "ProductVersion", "1.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0C0A, 1200
+    END
+END
