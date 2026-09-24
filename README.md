@@ -1,2 +1,73 @@
-# CrossHairT1
-FreeCrosshairFullSoftware
+# Crosshair T1
+
+Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin telemetría y sin conexión a internet. Solo usa bibliotecas que ya trae Windows y ocupa un único `.exe` de menos de 400 KB, sin instalador.
+
+![Crosshair T1: ventana de configuración, mira en el centro y ventana mini](docs/captura.png)
+
+## Qué hace
+
+- **Mira siempre centrada**: se coloca en el centro exacto de la pantalla en píxeles reales y se recoloca sola si cambias la resolución, la escala de Windows o el monitor.
+- **No estorba**: la ventana es transparente, siempre encima y deja pasar los clics. No aparece en la barra de tareas ni en Alt+Tab.
+- **Opciones de la mira de CS2**: largo, grosor, separación (también negativa), contorno y su grosor, punto central, estilo T, color con los colores de CS2 o RGB libre, y opacidad.
+- **Extras**: formas de punto, círculo y cruz con círculo, rotación (cruz en X), color del contorno, desplazamiento, elección de monitor y plantillas listas.
+- **Importar y exportar códigos de CS2** (`CSGO-xxxxx-…`): pega el código de tu mira de CS2 y se convierte a tu resolución, o copia el de tu mira para usarlo en el juego.
+- **5 perfiles**, como en el software de un ratón, con atajo opcional para pasar de uno a otro.
+- **Atajos configurables**: `F8` muestra u oculta la mira por defecto.
+- **Iniciar con Windows**, opcional.
+
+## Uso
+
+1. Ejecuta `CrosshairT1.exe`. La mira aparece en el centro de la pantalla y un icono rojo en la bandeja del sistema, junto al reloj.
+2. **Clic en el icono**: se abre la ventana mini, con la vista previa, el interruptor de la mira, los perfiles, colores rápidos y la opacidad.
+3. **Configuración avanzada** (o doble clic en el icono): se abre la ventana grande con todas las opciones. Se coloca a la izquierda para que veas la mira real en el centro mientras la ajustas; la vista previa puede ampliarse a 2x o 4x y cambiar de fondo.
+4. **Clic derecho en el icono**: mostrar u ocultar, configuración o salir.
+
+Todo se guarda solo en `crosshair.ini`, junto al `.exe`. Ese archivo también se puede editar a mano y los cambios se aplican al guardarlo.
+
+> Funciona con juegos en **modo ventana** o **ventana sin bordes** (borderless). En pantalla completa exclusiva Windows no deja dibujar encima de otro programa, así que cambia el juego a ventana sin bordes.
+
+### Códigos de CS2
+
+En CS2 abre *Ajustes > Juego > Mira*, pulsa *Compartir o importar* y copia el código. En Crosshair T1 ve a la pestaña **CS2** y pulsa *Pegar e importar*. Las medidas de CS2 dependen de la resolución, así que se convierten a píxeles con la altura de tu pantalla. Los estilos dinámicos y el seguimiento del retroceso solo existen dentro del juego: aquí la mira es estática. El círculo y la rotación no existen en CS2 y no se exportan.
+
+## Compilar
+
+Solo necesitas un compilador de C++17 para Windows.
+
+**Con Visual Studio**: abre *Developer Command Prompt for VS* en la carpeta del proyecto y ejecuta `build.bat`. El ejecutable queda en `build\CrosshairT1.exe`.
+
+**Con CMake** (Visual Studio o MinGW):
+
+```bat
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release
+```
+
+**Con MinGW-w64** (también desde Linux):
+
+```sh
+x86_64-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -s \
+  src/main.cpp src/ui.cpp src/config.cpp src/crosshair.cpp -o CrosshairT1.exe \
+  -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32
+```
+
+Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y el `.exe` queda disponible para descargar.
+
+### Estructura
+
+| Archivo | Contenido |
+|---|---|
+| `src/crosshair.cpp` | Dibujo de la mira y códigos de CS2 (sin dependencias de Windows) |
+| `src/main.cpp` | Ventana de la mira, centrado, bandeja, atajos e inicio con Windows |
+| `src/ui.cpp` | Ventana mini y ventana de configuración (GDI+) |
+| `src/config.cpp` | Lectura y guardado de `crosshair.ini`, plantillas |
+| `tests/crosshair_test.cpp` | Pruebas del dibujo y de los códigos de CS2 |
+
+## Anti-cheat
+
+Crosshair T1 no lee ni modifica la memoria de ningún juego ni inyecta código: es solo una ventana transparente encima de la pantalla. Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
+
+## Licencia
+
+MIT. Consulta [LICENSE](LICENSE).

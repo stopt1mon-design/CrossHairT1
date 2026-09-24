@@ -1,0 +1,414 @@
+// Crosshair T1 - mira superpuesta ultraligera para Windows.
+// Win32 puro: sin dependencias externas, sin red, sin anuncios ni telemetría.
+
+#include "app.h"
+
+#include <shellapi.h>
+
+#include <algorithm>
+#include <cstring>
+
+namespace {
+
+const wchar_t kOverlayClass[] = L"CrosshairT1Overlay";
+const wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const wchar_t kRunValue[] = L"CrosshairT1";
+const UINT kTrayMsg = WM_APP + 1;
+const UINT kShowSettingsMsg = WM_APP + 2;  // enviado por una segunda instancia
+const UINT_PTR kTimerWatch = 1;
+const UINT_PTR kTimerSave = 2;
+const int kHotkeyToggle = 1;
+const int kHotkeyNextProfile = 2;
+
+enum TrayCmd { kCmdToggle = 100, kCmdSettings, kCmdExit };
+
+struct State {
+    HINSTANCE instance = nullptr;
+    HWND overlay = nullptr;
+    Settings settings;
+    FILETIME savedTime = {};
+    bool savePending = false;
+    bool hotkeysSuspended = false;
+    RECT placed = {};  // dónde está ahora la mira en la pantalla
+    HICON iconSmall = nullptr;
+    HICON iconLarge = nullptr;
+    NOTIFYICONDATAW tray = {};
+} g;
+
+// ---------- Posición y dibujo de la mira ----------
+
+BOOL CALLBACK CollectMonitor(HMONITOR mon, HDC, LPRECT, LPARAM param) {
+    auto* list = reinterpret_cast<std::vector<std::pair<bool, RECT>>*>(param);
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    if (GetMonitorInfoW(mon, &mi)) list->push_back({(mi.dwFlags & MONITORINFOF_PRIMARY) != 0, mi.rcMonitor});
+    return TRUE;
+}
+
+// Rectángulo de la mira en la pantalla para los ajustes actuales.
+RECT TargetRect(const Canvas& canvas) {
+    const Settings& s = g.settings;
+    RECT mon = AppTargetMonitor();
+    // Centro exacto del monitor en píxeles físicos (el proceso es consciente del DPI).
+    int cx = mon.left + (mon.right - mon.left) / 2 + s.offsetX;
+    int cy = mon.top + (mon.bottom - mon.top) / 2 + s.offsetY;
+    return RECT{cx - canvas.half, cy - canvas.half, cx - canvas.half + canvas.side, cy - canvas.half + canvas.side};
+}
+
+void UpdateOverlay() {
+    Canvas canvas;
+    RenderCrosshair(g.settings.Current(), canvas);
+    RECT r = TargetRect(canvas);
+
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = canvas.side;
+    bi.bmiHeader.biHeight = -canvas.side;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC screen = GetDC(nullptr);
+    HDC mem = CreateCompatibleDC(screen);
+    HBITMAP dib = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (dib && bits) {
+        memcpy(bits, canvas.px.data(), canvas.px.size() * sizeof(uint32_t));
+        HGDIOBJ old = SelectObject(mem, dib);
+        POINT dst = {r.left, r.top};
+        SIZE size = {canvas.side, canvas.side};
+        POINT src = {0, 0};
+        BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        UpdateLayeredWindow(g.overlay, screen, &dst, &size, mem, &src, 0, &blend, ULW_ALPHA);
+        SelectObject(mem, old);
+        DeleteObject(dib);
+    }
+    DeleteDC(mem);
+    ReleaseDC(nullptr, screen);
+    g.placed = r;
+    if (g.settings.visible) {
+        SetWindowPos(g.overlay, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+}
+
+// Se llama cada medio segundo: si cambió la resolución, la escala o el monitor, recoloca la mira.
+void VerifyPlacement() {
+    if (!g.settings.visible) return;
+    RECT now = {};
+    GetWindowRect(g.overlay, &now);
+    Canvas canvas;
+    RenderCrosshair(g.settings.Current(), canvas);
+    RECT want = TargetRect(canvas);
+    if (!EqualRect(&now, &want) || !EqualRect(&now, &g.placed)) {
+        UpdateOverlay();
+    } else {
+        // Algunos juegos en ventana sin bordes se ponen por encima; se reafirma.
+        SetWindowPos(g.overlay, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+// ---------- Atajos, guardado e icono ----------
+
+void RegisterHotkeys() {
+    UnregisterHotKey(g.overlay, kHotkeyToggle);
+    UnregisterHotKey(g.overlay, kHotkeyNextProfile);
+    if (g.hotkeysSuspended) return;
+    const Settings& s = g.settings;
+    if (s.toggleKey.vk) RegisterHotKey(g.overlay, kHotkeyToggle, s.toggleKey.mods | MOD_NOREPEAT, s.toggleKey.vk);
+    if (s.nextProfileKey.vk) {
+        RegisterHotKey(g.overlay, kHotkeyNextProfile, s.nextProfileKey.mods | MOD_NOREPEAT, s.nextProfileKey.vk);
+    }
+}
+
+void ScheduleSave() {
+    g.savePending = true;
+    SetTimer(g.overlay, kTimerSave, 400, nullptr);
+}
+
+void SaveNow() {
+    KillTimer(g.overlay, kTimerSave);
+    if (!g.savePending) return;
+    g.savePending = false;
+    SaveSettings(g.settings);
+    g.savedTime = ConfigWriteTime();
+}
+
+HICON MakeIcon(int size) {
+    Crosshair c;
+    c.color = Rgb{229, 72, 77};
+    c.thickness = std::max(2, size / 8);
+    c.gap = size / 8;
+    c.length = size / 2 - c.gap - 2;
+    c.centerDot = true;
+    Canvas canvas;
+    RenderCrosshair(c, canvas);
+
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = size;
+    bi.bmiHeader.biHeight = -size;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP color = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!color || !bits) return LoadIcon(nullptr, IDI_APPLICATION);
+    auto* dst = static_cast<uint32_t*>(bits);
+    int offset = (canvas.side - size) / 2;
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            int sx = x + offset, sy = y + offset;
+            bool inside = sx >= 0 && sy >= 0 && sx < canvas.side && sy < canvas.side;
+            dst[y * size + x] = inside ? canvas.px[sy * canvas.side + sx] : 0;
+        }
+    }
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+    ICONINFO ii = {TRUE, 0, 0, mask, color};
+    HICON icon = CreateIconIndirect(&ii);
+    DeleteObject(mask);
+    DeleteObject(color);
+    return icon ? icon : LoadIcon(nullptr, IDI_APPLICATION);
+}
+
+// ---------- Bandeja del sistema ----------
+
+void AddTrayIcon() {
+    g.tray.cbSize = sizeof(g.tray);
+    g.tray.hWnd = g.overlay;
+    g.tray.uID = 1;
+    g.tray.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    g.tray.uCallbackMessage = kTrayMsg;
+    g.tray.hIcon = g.iconSmall;
+    lstrcpynW(g.tray.szTip, kAppTitle, ARRAYSIZE(g.tray.szTip));
+    Shell_NotifyIconW(NIM_ADD, &g.tray);
+}
+
+void ShowTrayMenu() {
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING, kCmdToggle, g.settings.visible ? L"Ocultar mira" : L"Mostrar mira");
+    AppendMenuW(menu, MF_STRING, kCmdSettings, L"Configuración");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, kCmdExit, L"Salir");
+    POINT pt;
+    GetCursorPos(&pt);
+    SetForegroundWindow(g.overlay);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, g.overlay, nullptr);
+    PostMessageW(g.overlay, WM_NULL, 0, 0);
+    DestroyMenu(menu);
+}
+
+LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    static const UINT taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
+    switch (msg) {
+        case WM_HOTKEY:
+            if (wp == kHotkeyToggle) {
+                AppSetVisible(!g.settings.visible);
+                UiRefresh(false);
+            } else if (wp == kHotkeyNextProfile) {
+                g.settings.active = (g.settings.active + 1) % kProfileCount;
+                AppChanged(true);
+                UiRefresh(true);
+            }
+            return 0;
+        case WM_TIMER:
+            if (wp == kTimerSave) {
+                SaveNow();
+            } else if (wp == kTimerWatch) {
+                VerifyPlacement();
+                // El archivo se editó a mano: se recarga.
+                FILETIME t = ConfigWriteTime();
+                if (!g.savePending && CompareFileTime(&t, &g.savedTime) != 0) {
+                    g.savedTime = t;
+                    LoadSettings(g.settings);
+                    RegisterHotkeys();
+                    AppSetVisible(g.settings.visible);
+                    UpdateOverlay();
+                    UiRefresh(true);
+                }
+            }
+            return 0;
+        case WM_DISPLAYCHANGE:
+        case WM_DPICHANGED:
+            UpdateOverlay();
+            UiRefresh(true);
+            return 0;
+        case kTrayMsg:
+            switch (LOWORD(lp)) {
+                case WM_LBUTTONUP: UiToggleMini(); break;
+                case WM_LBUTTONDBLCLK: UiShowSettings(); break;
+                case WM_RBUTTONUP:
+                case WM_CONTEXTMENU: ShowTrayMenu(); break;
+            }
+            return 0;
+        case kShowSettingsMsg:
+            UiShowSettings();
+            return 0;
+        case WM_COMMAND:
+            switch (LOWORD(wp)) {
+                case kCmdToggle:
+                    AppSetVisible(!g.settings.visible);
+                    UiRefresh(false);
+                    break;
+                case kCmdSettings: UiShowSettings(); break;
+                case kCmdExit: AppExit(); break;
+            }
+            return 0;
+        case WM_QUERYENDSESSION:
+            SaveNow();
+            return TRUE;
+        case WM_DESTROY:
+            SaveNow();
+            Shell_NotifyIconW(NIM_DELETE, &g.tray);
+            UnregisterHotKey(hwnd, kHotkeyToggle);
+            UnregisterHotKey(hwnd, kHotkeyNextProfile);
+            PostQuitMessage(0);
+            return 0;
+    }
+    if (msg == taskbarCreated) {  // el Explorador se reinició
+        AddTrayIcon();
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+void EnableDpiAwareness() {
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    using SetCtx = BOOL(WINAPI*)(HANDLE);
+    auto setCtx = reinterpret_cast<SetCtx>(
+        reinterpret_cast<void*>(GetProcAddress(user32, "SetProcessDpiAwarenessContext")));
+    // -4 = DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: coordenadas en píxeles físicos en cada monitor.
+    if (setCtx && setCtx(reinterpret_cast<HANDLE>(static_cast<intptr_t>(-4)))) return;
+    SetProcessDPIAware();
+}
+
+}  // namespace
+
+// ---------- Servicios para la interfaz ----------
+
+Settings& AppSettings() { return g.settings; }
+
+void AppChanged(bool structural) {
+    (void)structural;
+    UpdateOverlay();
+    RegisterHotkeys();
+    ScheduleSave();
+}
+
+void AppSetVisible(bool visible) {
+    if (g.settings.visible != visible) {
+        g.settings.visible = visible;
+        ScheduleSave();
+    }
+    if (visible) UpdateOverlay();
+    else ShowWindow(g.overlay, SW_HIDE);
+}
+
+void AppSuspendHotkeys(bool suspend) {
+    g.hotkeysSuspended = suspend;
+    RegisterHotkeys();
+}
+
+std::vector<RECT> AppMonitors() {
+    std::vector<std::pair<bool, RECT>> found;
+    EnumDisplayMonitors(nullptr, nullptr, CollectMonitor, reinterpret_cast<LPARAM>(&found));
+    std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        if (a.first != b.first) return a.first;
+        if (a.second.left != b.second.left) return a.second.left < b.second.left;
+        return a.second.top < b.second.top;
+    });
+    std::vector<RECT> list;
+    for (const auto& m : found) list.push_back(m.second);
+    if (list.empty()) list.push_back(RECT{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)});
+    return list;
+}
+
+RECT AppTargetMonitor() {
+    std::vector<RECT> list = AppMonitors();
+    int i = std::clamp(g.settings.monitor, 0, static_cast<int>(list.size()) - 1);
+    return list[i];
+}
+
+bool AppAutostart() {
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return false;
+    bool exists = RegQueryValueExW(key, kRunValue, nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+    RegCloseKey(key);
+    return exists;
+}
+
+void AppSetAutostart(bool enabled) {
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_SET_VALUE, &key) != ERROR_SUCCESS) return;
+    if (enabled) {
+        wchar_t exe[MAX_PATH];
+        DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        std::wstring cmd = L"\"" + std::wstring(exe, n) + L"\"";
+        RegSetValueExW(key, kRunValue, 0, REG_SZ, reinterpret_cast<const BYTE*>(cmd.c_str()),
+                       static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
+    } else {
+        RegDeleteValueW(key, kRunValue);
+    }
+    RegCloseKey(key);
+}
+
+HICON AppIcon(int size) { return size > 16 ? g.iconLarge : g.iconSmall; }
+
+void AppExit() { DestroyWindow(g.overlay); }
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\CrosshairT1_SingleInstance");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        // Ya está abierta: se muestra su ventana de configuración.
+        HWND other = FindWindowW(kOverlayClass, nullptr);
+        if (other) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(other, &pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(other, kShowSettingsMsg, 0, 0);
+        }
+        return 0;
+    }
+
+    EnableDpiAwareness();
+    g.instance = instance;
+    g.iconSmall = MakeIcon(16);
+    g.iconLarge = MakeIcon(32);
+    bool existed = LoadSettings(g.settings);
+    g.savedTime = ConfigWriteTime();
+
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = OverlayProc;
+    wc.hInstance = instance;
+    wc.hIcon = g.iconLarge;
+    wc.hIconSm = g.iconSmall;
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.lpszClassName = kOverlayClass;
+    RegisterClassExW(&wc);
+
+    // Transparente, siempre encima, deja pasar los clics y no aparece en la barra de tareas ni en Alt+Tab.
+    g.overlay = CreateWindowExW(
+        WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kOverlayClass,
+        kAppTitle, WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, instance, nullptr);
+    if (!g.overlay) return 1;
+
+    UiInit(instance);
+    RegisterHotkeys();
+    AddTrayIcon();
+    AppSetVisible(g.settings.visible);
+    SetTimer(g.overlay, kTimerWatch, 500, nullptr);
+    if (!existed) {
+        // Primera vez: se crea el archivo y se abre la configuración para que se vea la app.
+        g.savePending = true;
+        SaveNow();
+        UiShowSettings();
+    }
+
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    UiShutdown();
+    if (mutex) CloseHandle(mutex);
+    return 0;
+}

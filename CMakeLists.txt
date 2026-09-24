@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.16)
+project(CrosshairT1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(CrosshairT1 WIN32 src/main.cpp src/ui.cpp src/config.cpp src/crosshair.cpp)
+target_compile_definitions(CrosshairT1 PRIVATE UNICODE _UNICODE NOMINMAX)
+# Solo bibliotecas que ya vienen con Windows.
+target_link_libraries(CrosshairT1 PRIVATE user32 gdi32 shell32 gdiplus dwmapi advapi32)
+
+# Pruebas del dibujo y de los códigos de CS2 (no dependen de Windows).
+add_executable(crosshair_test tests/crosshair_test.cpp src/crosshair.cpp)
+enable_testing()
+add_test(NAME crosshair_test COMMAND crosshair_test)
+
+if(MSVC)
+  # Runtime estático: el .exe no necesita instalar Visual C++ Redistributable.
+  set_property(TARGET CrosshairT1 crosshair_test PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  target_compile_options(CrosshairT1 PRIVATE /W4 /utf-8)
+  target_compile_options(crosshair_test PRIVATE /W4 /utf-8)
+else()
+  target_compile_options(CrosshairT1 PRIVATE -Wall -Wextra)
+  target_link_options(CrosshairT1 PRIVATE -static -s -municode)
+endif()

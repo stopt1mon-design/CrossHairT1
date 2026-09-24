@@ -4,4 +4,5 @@ out/
 *.obj
 *.pdb
 crosshair.ini
+crosshair.ini.tmp
 .vs/

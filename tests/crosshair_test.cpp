@@ -1,0 +1,97 @@
+// Pruebas del importador/exportador de códigos de CS2 y del dibujo.
+// Vectores generados con la biblioteca de referencia csgo-sharecode.
+#include <cmath>
+#include <cstdio>
+
+#include "../src/crosshair.h"
+
+namespace {
+
+struct Vector {
+    const char* code;
+    float gap, outline;
+    int red, green, blue, alpha, splitDistance;
+    bool followRecoil;
+    float fixedGap;
+    int color;
+    bool outlineEnabled;
+    float innerSplitAlpha, outerSplitAlpha, splitSizeRatio, thickness;
+    bool centerDot, deployedWeaponGap, alphaEnabled, tStyle;
+    int style;
+    float length;
+};
+
+const Vector kVectors[] = {
+    {"CSGO-uVhrP-hUTaH-4At7P-3sMQX-zNxoO", -3.4f, 3.0f, 0, 0, 0, 0, 0, false, -3.8f, 2, false, 0.0f, 0.8f, 0.4f, 4.0f, false, false, false, false, 4, 16.0f},
+    {"CSGO-esvXn-YUNfy-KEBmm-KiKWX-ohoUE", -2.2f, 3.0f, 0, 0, 64, 0, 0, false, 1.0f, 4, false, 0.4f, 0.8f, 0.4f, 3.2f, false, false, false, false, 3, 8.8f},
+    {"CSGO-DYBv2-OjxQm-hfmCX-xhx9M-NQQmH", 1.0f, 3.0f, 0, 0, 0, 64, 0, false, -3.8f, 4, false, 0.2f, 0.2f, 0.0f, 0.0f, false, false, false, false, 0, 4.0f},
+    {"CSGO-mm9OF-HpqN6-iNvam-v5ax3-hRDRE", 1.0f, 0.5f, 0, 64, 0, 64, 0, false, 1.4f, 2, false, 0.0f, 0.6f, 0.0f, 2.0f, false, false, false, false, 3, 13.6f},
+    {"CSGO-6j2A5-FThbh-5yycp-a4kuP-7tXsO", -4.6f, 2.5f, 0, 0, 0, 0, 0, false, 4.2f, 0, false, 0.6f, 0.0f, 0.0f, 4.8f, false, false, false, false, 0, 7.2f},
+    {"CSGO-pZCLo-kjziD-xXBLd-FfCXS-ZbatH", 3.1f, 1.5f, 192, 0, 0, 0, 0, false, 4.6f, 0, false, 0.8f, 0.2f, 0.2f, 1.6f, false, false, false, false, 4, 17.6f},
+    {"CSGO-WsnnD-eHaMw-QNDf9-oxuDh-ydOUD", -2.2f, 1.0f, 50, 250, 50, 200, 3, true, 3.0f, 1, true, 0.0f, 1.0f, 1.0f, 0.6f, false, true, true, false, 2, 10.0f},
+};
+
+int failures = 0;
+
+void Check(bool ok, const char* what, const char* code) {
+    if (!ok) {
+        std::printf("FALLO %s en %s\n", what, code);
+        ++failures;
+    }
+}
+
+bool Near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+}  // namespace
+
+int main() {
+    for (const Vector& v : kVectors) {
+        Cs2Crosshair c;
+        Check(DecodeCs2Code(v.code, c), "decodificar", v.code);
+        Check(Near(c.gap, v.gap) && Near(c.outline, v.outline) && Near(c.fixedGap, v.fixedGap), "separacion/contorno", v.code);
+        Check(c.red == v.red && c.green == v.green && c.blue == v.blue && c.alpha == v.alpha, "color", v.code);
+        Check(c.splitDistance == v.splitDistance && c.followRecoil == v.followRecoil && c.color == v.color, "campos", v.code);
+        Check(c.outlineEnabled == v.outlineEnabled && c.centerDot == v.centerDot && c.tStyle == v.tStyle, "banderas", v.code);
+        Check(c.deployedWeaponGap == v.deployedWeaponGap && c.alphaEnabled == v.alphaEnabled && c.style == v.style, "banderas2", v.code);
+        Check(Near(c.innerSplitAlpha, v.innerSplitAlpha) && Near(c.outerSplitAlpha, v.outerSplitAlpha), "split", v.code);
+        Check(Near(c.splitSizeRatio, v.splitSizeRatio) && Near(c.thickness, v.thickness) && Near(c.length, v.length), "tamanos", v.code);
+        Check(EncodeCs2Code(c) == v.code, "codificar", v.code);
+    }
+
+    Cs2Crosshair bad;
+    Check(!DecodeCs2Code("CSGO-WsnnD-eHaMw-QNDf9-oxuDh-ydOUE", bad), "rechazar suma incorrecta", "-");
+    Check(!DecodeCs2Code("hola", bad), "rechazar texto", "-");
+
+    // Ida y vuelta de nuestra mira a CS2 a 1080p.
+    Crosshair mine;
+    mine.length = 9;
+    mine.thickness = 2;
+    mine.gap = 2;
+    mine.tStyle = true;
+    mine.centerDot = true;
+    mine.color = Rgb{12, 200, 240};
+    mine.alpha = 180;
+    Cs2Crosshair cs;
+    Check(DecodeCs2Code(EncodeCs2Code(ToCs2(mine, 1080)), cs), "ida y vuelta", "mia");
+    Crosshair back = FromCs2(cs, 1080, Crosshair{});
+    Check(back.length == 9 && back.thickness == 2 && back.gap == 2, "ida y vuelta tamanos", "mia");
+    Check(back.tStyle && back.centerDot && back.color == mine.color && back.alpha == 180, "ida y vuelta estilo", "mia");
+
+    // El dibujo queda centrado y simétrico.
+    Canvas canvas;
+    mine.thickness = 3;
+    mine.tStyle = false;
+    RenderCrosshair(mine, canvas);
+    int c = canvas.half;
+    Check(canvas.side % 2 == 1 && canvas.px[c * canvas.side + c] != 0, "punto central dibujado", "canvas");
+    bool symmetric = true;
+    for (int y = 0; y < canvas.side; ++y) {
+        for (int x = 0; x < canvas.side; ++x) {
+            if (canvas.px[y * canvas.side + x] != canvas.px[y * canvas.side + (canvas.side - 1 - x)]) symmetric = false;
+        }
+    }
+    Check(symmetric, "simetria horizontal", "canvas");
+
+    if (failures == 0) std::printf("OK: todas las pruebas pasaron\n");
+    return failures == 0 ? 0 : 1;
+}
