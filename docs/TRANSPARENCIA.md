@@ -1,0 +1,67 @@
+# Transparencia: qué hace Crosshair T1 en tu PC
+
+Este documento es para usuarios, antivirus, sistemas anti-cheat y tiendas (Steam) que quieran saber exactamente qué
+hace el programa. Todo lo que se afirma aquí se puede comprobar en el código de [`src/`](../src).
+
+*An English summary is at the end.*
+
+## Qué es
+
+Una ventana de Windows transparente, siempre encima y que deja pasar los clics (`WS_EX_LAYERED | WS_EX_TRANSPARENT`,
+dibujada con `UpdateLayeredWindow`). En esa ventana se dibuja la mira. Es el mismo mecanismo que usan las
+superposiciones de Discord, Steam o los contadores de FPS.
+
+## Qué NO hace
+
+| No hace | Cómo se puede comprobar |
+|---|---|
+| Leer o escribir la memoria de otros procesos | No usa `OpenProcess`, `ReadProcessMemory` ni `WriteProcessMemory` |
+| Inyectar código o DLL en juegos | No usa `CreateRemoteThread`, `SetWindowsHookEx` ni `LoadLibrary` sobre otros procesos |
+| Instalar drivers o servicios | No hay ningún `.sys` ni llamadas al administrador de servicios |
+| Capturar ni analizar la pantalla | No lee píxeles de la pantalla ni de otras ventanas |
+| Registrar el teclado o el ratón | No usa ganchos de teclado ni `GetAsyncKeyState`; solo `RegisterHotKey` para sus propios atajos |
+| Mover el ratón, disparar o apuntar | No usa `SendInput` ni `mouse_event` |
+| Conectarse a internet | No usa sockets, WinHTTP ni WinINet. No hay telemetría, anuncios ni actualizaciones automáticas |
+| Pedir permisos de administrador | El manifiesto pide `asInvoker`: se ejecuta con los permisos normales del usuario |
+
+## Qué SÍ toca en el sistema
+
+| Qué | Dónde | Para qué |
+|---|---|---|
+| Archivo `crosshair.ini` | Junto al `.exe` | Guardar la configuración y los perfiles |
+| Valor del registro `CrosshairT1` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Solo si activas *Iniciar con Windows*; se borra al desactivarlo |
+| Portapapeles | — | Solo al pulsar *Pegar* o *Copiar* un código de mira de CS2 |
+| Atajos globales | `RegisterHotKey` | Mostrar u ocultar la mira y cambiar de perfil |
+| Icono en la bandeja | `Shell_NotifyIcon` | Abrir la configuración |
+
+Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `shell32`, `dwmapi`, `advapi32`.
+
+## Origen del ejecutable
+
+- Código abierto con licencia MIT.
+- Cada `.exe` publicado lo compila GitHub Actions desde este repositorio y lleva una atestación de procedencia
+  firmada. Se verifica con `gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1`.
+- Los datos de versión del `.exe` (clic derecho > Propiedades > Detalles) indican el nombre del producto, el autor y la
+  dirección de este repositorio.
+- Más detalles en [SECURITY.md](../SECURITY.md).
+
+## Anti-cheat
+
+Al no tocar el proceso del juego, Crosshair T1 funciona igual que cualquier superposición externa. Aun así, algunos
+juegos prohíben en sus normas cualquier mira externa en partidas competitivas. Revisa las reglas de cada juego.
+
+---
+
+## English summary
+
+Crosshair T1 is an **external overlay**: a transparent, topmost, click-through window (`WS_EX_LAYERED |
+WS_EX_TRANSPARENT`) that draws a static crosshair. It does **not** read or write other processes' memory, inject code
+or DLLs, install drivers or services, capture the screen, hook the keyboard or mouse, send input, or access the
+network. It runs without administrator rights (`asInvoker`).
+
+It only writes `crosshair.ini` next to the executable, and an optional `HKCU\...\Run` value when the user enables
+"Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code.
+
+Every released binary is built by GitHub Actions from this public repository (MIT license) and carries a signed build
+provenance attestation: `gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1`.
+Security reports: see [SECURITY.md](../SECURITY.md).

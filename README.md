@@ -1,5 +1,10 @@
 # Crosshair T1
 
+[![build](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml/badge.svg)](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml)
+[![CodeQL](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/codeql.yml/badge.svg)](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/stopt1mon-design/CrossHairT1/badge)](https://scorecard.dev/viewer/?uri=github.com/stopt1mon-design/CrossHairT1)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+
 Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin telemetría y sin conexión a internet. Solo usa bibliotecas que ya trae Windows y ocupa un único `.exe` de unos 400 KB, sin instalador.
 
 ![Crosshair T1: ventana de configuración, mira en el centro y ventana mini](docs/captura.png)
@@ -66,9 +71,19 @@ Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y 
 | `tests/crosshair_test.cpp` | Pruebas del dibujo y de los códigos de CS2 |
 | `res/` | Icono, manifiesto y datos de versión del `.exe` (`tools/make_icon.cpp` regenera el icono) |
 
+## Seguridad y origen
+
+Crosshair T1 es de código abierto y cada `.exe` lo compila GitHub Actions desde este repositorio, con una atestación de procedencia firmada que prueba de qué commit salió:
+
+```sh
+gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1
+```
+
+Descárgalo solo desde [Releases](https://github.com/stopt1mon-design/CrossHairT1/releases) (o Steam, cuando esté publicado). Cómo verificarlo e informar de fallos: [SECURITY.md](SECURITY.md).
+
 ## Anti-cheat
 
-Crosshair T1 no lee ni modifica la memoria de ningún juego ni inyecta código: es solo una ventana transparente encima de la pantalla. Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
+Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
 
 ## Licencia
 
