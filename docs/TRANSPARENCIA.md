@@ -19,7 +19,7 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Inyectar código o DLL en juegos | No usa `CreateRemoteThread`, `SetWindowsHookEx` ni `LoadLibrary` sobre otros procesos |
 | Instalar drivers o servicios | No hay ningún `.sys` ni llamadas al administrador de servicios |
 | Capturar ni analizar la pantalla | No lee píxeles de la pantalla ni de otras ventanas |
-| Registrar el teclado o el ratón | No usa ganchos de teclado ni `GetAsyncKeyState`; solo `RegisterHotKey` para sus propios atajos |
+| Registrar el teclado o el ratón | No usa ganchos de teclado ni de ratón; solo `RegisterHotKey` para sus propios atajos. Única excepción: si activas *Ocultar la mira al apuntar* (desactivada por defecto), consulta cada 10 ms con `GetAsyncKeyState(VK_RBUTTON)` si el botón derecho del ratón está pulsado, y nada más. No guarda ni envía esa información |
 | Mover el ratón, disparar o apuntar | No usa `SendInput` ni `mouse_event` |
 | Conectarse a internet | No usa sockets, WinHTTP ni WinINet. No hay telemetría, anuncios ni actualizaciones automáticas |
 | Pedir permisos de administrador | El manifiesto pide `asInvoker`: se ejecuta con los permisos normales del usuario |
@@ -31,10 +31,11 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Archivo `crosshair.ini` | Junto al `.exe` | Guardar la configuración y los perfiles |
 | Valor del registro `CrosshairT1` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Solo si activas *Iniciar con Windows*; se borra al desactivarlo |
 | Portapapeles | — | Solo al pulsar *Pegar* o *Copiar* un código de mira de CS2 |
+| Imagen PNG propia | Archivo que eliges en tu disco (`GetOpenFileNameW`, `comdlg32`) | Solo con la forma *Imagen*: se lee con GDI+ para dibujarla como mira y su ruta se guarda en `crosshair.ini`. No se copia ni se sube a ningún sitio |
 | Atajos globales | `RegisterHotKey` | Mostrar u ocultar la mira y cambiar de perfil |
 | Icono en la bandeja | `Shell_NotifyIcon` | Abrir la configuración |
 
-Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `shell32`, `dwmapi`, `advapi32`.
+Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `shell32`, `dwmapi`, `advapi32`, `comdlg32`.
 
 ## Origen del ejecutable
 
@@ -57,10 +58,13 @@ juegos prohíben en sus normas cualquier mira externa en partidas competitivas. 
 Crosshair T1 is an **external overlay**: a transparent, topmost, click-through window (`WS_EX_LAYERED |
 WS_EX_TRANSPARENT`) that draws a static crosshair. It does **not** read or write other processes' memory, inject code
 or DLLs, install drivers or services, capture the screen, hook the keyboard or mouse, send input, or access the
-network. It runs without administrator rights (`asInvoker`).
+network. It runs without administrator rights (`asInvoker`). The only input it reads is optional: when the user
+enables "Hide crosshair while aiming" (off by default), it polls `GetAsyncKeyState(VK_RBUTTON)` every 10 ms to know
+whether the right mouse button is held, and nothing else. No keyboard or mouse hooks are used.
 
 It only writes `crosshair.ini` next to the executable, and an optional `HKCU\...\Run` value when the user enables
-"Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code.
+"Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code. With the
+"Image" shape it reads a local PNG file the user picks through the standard Open dialog (`GetOpenFileNameW`).
 
 Every released binary is built by GitHub Actions from this public repository (MIT license) and carries a signed build
 provenance attestation: `gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1`.
