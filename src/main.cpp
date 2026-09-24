@@ -17,6 +17,7 @@ const UINT kTrayMsg = WM_APP + 1;
 const UINT kShowSettingsMsg = WM_APP + 2;  // enviado por una segunda instancia
 const UINT_PTR kTimerWatch = 1;
 const UINT_PTR kTimerSave = 2;
+const UINT_PTR kTimerAim = 3;
 const int kHotkeyToggle = 1;
 const int kHotkeyNextProfile = 2;
 
@@ -29,6 +30,8 @@ struct State {
     FILETIME savedTime = {};
     bool savePending = false;
     bool hotkeysSuspended = false;
+    bool aimHidden = false;  // oculta mientras se apunta con el clic derecho
+    bool aimButtonDown = false;
     RECT placed = {};  // dónde está ahora la mira en la pantalla
     HICON iconSmall = nullptr;
     HICON iconLarge = nullptr;
@@ -55,9 +58,11 @@ RECT TargetRect(const Canvas& canvas) {
     return RECT{cx - canvas.half, cy - canvas.half, cx - canvas.half + canvas.side, cy - canvas.half + canvas.side};
 }
 
+bool ShouldShow() { return g.settings.visible && !g.aimHidden; }
+
 void UpdateOverlay() {
     Canvas canvas;
-    RenderCrosshair(g.settings.Current(), canvas);
+    RenderForScreen(g.settings.Current(), canvas);
     RECT r = TargetRect(canvas);
 
     BITMAPINFO bi = {};
@@ -85,18 +90,18 @@ void UpdateOverlay() {
     DeleteDC(mem);
     ReleaseDC(nullptr, screen);
     g.placed = r;
-    if (g.settings.visible) {
+    if (ShouldShow()) {
         SetWindowPos(g.overlay, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 }
 
 // Se llama cada medio segundo: si cambió la resolución, la escala o el monitor, recoloca la mira.
 void VerifyPlacement() {
-    if (!g.settings.visible) return;
+    if (!ShouldShow()) return;
     RECT now = {};
     GetWindowRect(g.overlay, &now);
     Canvas canvas;
-    RenderCrosshair(g.settings.Current(), canvas);
+    RenderForScreen(g.settings.Current(), canvas);
     RECT want = TargetRect(canvas);
     if (!EqualRect(&now, &want) || !EqualRect(&now, &g.placed)) {
         UpdateOverlay();
@@ -106,9 +111,43 @@ void VerifyPlacement() {
     }
 }
 
+// ---------- Ocultar al apuntar ----------
+
+// Solo si el usuario activa la opción: se consulta el estado del botón derecho del ratón
+// (nada más: ni teclado, ni otros botones, ni posición) para ocultar la mira al apuntar.
+void SetAimHidden(bool hidden) {
+    if (g.aimHidden == hidden) return;
+    g.aimHidden = hidden;
+    if (!g.settings.visible) return;
+    if (hidden) ShowWindow(g.overlay, SW_HIDE);
+    else UpdateOverlay();
+}
+
+void PollAimButton() {
+    // Con una ventana de Crosshair T1 delante, el clic derecho es para la propia app.
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+    bool down = pid != GetCurrentProcessId() && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    bool pressed = down && !g.aimButtonDown;
+    g.aimButtonDown = down;
+    if (g.settings.hideOnAim == 1) SetAimHidden(down);
+    else if (pressed) SetAimHidden(!g.aimHidden);
+}
+
+void SyncAimTimer() {
+    if (g.settings.hideOnAim != 0) {
+        SetTimer(g.overlay, kTimerAim, 10, nullptr);
+    } else {
+        KillTimer(g.overlay, kTimerAim);
+        g.aimButtonDown = false;
+        SetAimHidden(false);
+    }
+}
+
 // ---------- Atajos, guardado e icono ----------
 
 void RegisterHotkeys() {
+    SyncAimTimer();
     UnregisterHotKey(g.overlay, kHotkeyToggle);
     UnregisterHotKey(g.overlay, kHotkeyNextProfile);
     if (g.hotkeysSuspended) return;
@@ -152,10 +191,11 @@ void AddTrayIcon() {
 
 void ShowTrayMenu() {
     HMENU menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, kCmdToggle, g.settings.visible ? L"Ocultar mira" : L"Mostrar mira");
-    AppendMenuW(menu, MF_STRING, kCmdSettings, L"Configuración");
+    AppendMenuW(menu, MF_STRING, kCmdToggle,
+                g.settings.visible ? Tr(L"Ocultar mira", L"Hide crosshair") : Tr(L"Mostrar mira", L"Show crosshair"));
+    AppendMenuW(menu, MF_STRING, kCmdSettings, Tr(L"Configuración", L"Settings"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, kCmdExit, L"Salir");
+    AppendMenuW(menu, MF_STRING, kCmdExit, Tr(L"Salir", L"Exit"));
     POINT pt;
     GetCursorPos(&pt);
     SetForegroundWindow(g.overlay);
@@ -178,7 +218,9 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_TIMER:
-            if (wp == kTimerSave) {
+            if (wp == kTimerAim) {
+                PollAimButton();
+            } else if (wp == kTimerSave) {
                 SaveNow();
             } else if (wp == kTimerWatch) {
                 VerifyPlacement();
@@ -228,6 +270,7 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             Shell_NotifyIconW(NIM_DELETE, &g.tray);
             UnregisterHotKey(hwnd, kHotkeyToggle);
             UnregisterHotKey(hwnd, kHotkeyNextProfile);
+            KillTimer(hwnd, kTimerAim);
             PostQuitMessage(0);
             return 0;
     }
@@ -262,11 +305,12 @@ void AppChanged(bool structural) {
 }
 
 void AppSetVisible(bool visible) {
+    if (visible) g.aimHidden = false;
     if (g.settings.visible != visible) {
         g.settings.visible = visible;
         ScheduleSave();
     }
-    if (visible) UpdateOverlay();
+    if (ShouldShow()) UpdateOverlay();
     else ShowWindow(g.overlay, SW_HIDE);
 }
 

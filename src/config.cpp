@@ -19,28 +19,42 @@ Crosshair Make(Shape shape, Rgb color, int length, int thickness, int gap) {
 
 std::vector<Preset> BuildPresets() {
     std::vector<Preset> list;
-    list.push_back({L"Clásica", Make(Shape::Cross, {0, 255, 0}, 6, 2, 3)});
-    list.push_back({L"Compacta", Make(Shape::Cross, {0, 255, 255}, 4, 2, 1)});
+    list.push_back({L"Clásica", L"Classic", Make(Shape::Cross, {0, 255, 0}, 6, 2, 3)});
+    list.push_back({L"Compacta", L"Compact", Make(Shape::Cross, {0, 255, 255}, 4, 2, 1)});
     Crosshair dot = Make(Shape::Dot, {255, 255, 255}, 6, 2, 3);
     dot.dotSize = 4;
-    list.push_back({L"Punto", dot});
+    list.push_back({L"Punto", L"Dot", dot});
     Crosshair ring = Make(Shape::Circle, {255, 255, 255}, 6, 2, 3);
     ring.radius = 12;
     ring.centerDot = true;
-    list.push_back({L"Círculo y punto", ring});
+    list.push_back({L"Círculo y punto", L"Ring and dot", ring});
     Crosshair t = Make(Shape::Cross, {255, 255, 0}, 7, 2, 3);
     t.tStyle = true;
-    list.push_back({L"Estilo T", t});
+    list.push_back({L"Estilo T", L"T style", t});
     Crosshair x = Make(Shape::Cross, {255, 0, 255}, 6, 2, 4);
     x.rotation = 45;
-    list.push_back({L"Cruz en X", x});
+    list.push_back({L"Cruz en X", L"X cross", x});
     Crosshair big = Make(Shape::CrossCircle, {0, 255, 0}, 8, 2, 6);
     big.radius = 16;
-    list.push_back({L"Mira completa", big});
+    list.push_back({L"Mira completa", L"Full reticle", big});
     Crosshair mini = Make(Shape::Dot, {255, 60, 60}, 6, 2, 3);
     mini.dotSize = 2;
     mini.outline = false;
-    list.push_back({L"Punto mínimo", mini});
+    list.push_back({L"Punto mínimo", L"Tiny dot", mini});
+    Crosshair neon = Make(Shape::Cross, {255, 20, 147}, 5, 1, 2);
+    neon.centerDot = true;
+    neon.outline = false;
+    list.push_back({L"Neón rosa", L"Neon pink", neon});
+    Crosshair sniper = Make(Shape::Cross, {255, 255, 255}, 22, 1, 0);
+    list.push_back({L"Francotirador", L"Sniper", sniper});
+    Crosshair shotgun = Make(Shape::Circle, {255, 230, 0}, 6, 1, 3);
+    shotgun.radius = 26;
+    shotgun.centerDot = true;
+    list.push_back({L"Aro de escopeta", L"Shotgun ring", shotgun});
+    Crosshair tactical = Make(Shape::CrossCircle, {255, 60, 60}, 14, 1, 6);
+    tactical.radius = 14;
+    tactical.centerDot = true;
+    list.push_back({L"Retícula táctica", L"Tactical reticle", tactical});
     return list;
 }
 
@@ -49,6 +63,7 @@ const wchar_t* ShapeKey(Shape s) {
         case Shape::Dot: return L"punto";
         case Shape::Circle: return L"circulo";
         case Shape::CrossCircle: return L"cruz_circulo";
+        case Shape::Image: return L"imagen";
         default: return L"cruz";
     }
 }
@@ -57,6 +72,7 @@ Shape ParseShape(const std::wstring& v) {
     if (v == L"punto") return Shape::Dot;
     if (v == L"circulo") return Shape::Circle;
     if (v == L"cruz_circulo") return Shape::CrossCircle;
+    if (v == L"imagen") return Shape::Image;
     return Shape::Cross;
 }
 
@@ -75,8 +91,8 @@ struct Reader {
     std::wstring path;
     std::wstring section;
     std::wstring Str(const wchar_t* key, const std::wstring& def) const {
-        wchar_t buf[256];
-        GetPrivateProfileStringW(section.c_str(), key, def.c_str(), buf, 256, path.c_str());
+        wchar_t buf[1024];
+        GetPrivateProfileStringW(section.c_str(), key, def.c_str(), buf, 1024, path.c_str());
         return Trim(buf);
     }
     int Int(const wchar_t* key, int def, int lo, int hi) const {
@@ -166,6 +182,16 @@ bool ParseHotkey(const std::wstring& text, Hotkey* out) {
 
 std::wstring HotkeyIni(const Hotkey& k) { return k.vk ? HotkeyText(k) : L"ninguna"; }
 
+const wchar_t* const kHideOnAimKeys[] = {L"no", L"mantener", L"alternar"};
+const wchar_t* const kLanguageKeys[] = {L"auto", L"es", L"en"};
+
+int KeyIndex(const std::wstring& v, const wchar_t* const* keys, int n, int def) {
+    for (int i = 0; i < n; ++i) {
+        if (v == keys[i]) return i;
+    }
+    return def;
+}
+
 }  // namespace
 
 const wchar_t kAppTitle[] = L"Crosshair T1";
@@ -183,6 +209,12 @@ const std::vector<Preset>& Presets() {
     return list;
 }
 
+bool UiEnglish() {
+    int lang = AppSettings().language;
+    if (lang != 0) return lang == 2;
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_SPANISH;
+}
+
 Settings DefaultSettings() {
     Settings s;
     const auto& p = Presets();
@@ -195,7 +227,7 @@ Settings DefaultSettings() {
 }
 
 std::wstring HotkeyText(const Hotkey& k) {
-    if (!k.vk) return L"Ninguna";
+    if (!k.vk) return Tr(L"Ninguna", L"None");
     std::wstring s;
     if (k.mods & MOD_CONTROL) s += L"Ctrl+";
     if (k.mods & MOD_ALT) s += L"Alt+";
@@ -242,6 +274,8 @@ bool LoadSettings(Settings& s) {
     Hotkey k;
     if (ParseHotkey(g.Str(L"tecla_mostrar", L"F8"), &k)) s.toggleKey = k;
     if (ParseHotkey(g.Str(L"tecla_perfil", L"ninguna"), &k)) s.nextProfileKey = k;
+    s.hideOnAim = KeyIndex(Lower(g.Str(L"ocultar_al_apuntar", L"no")), kHideOnAimKeys, 3, 0);
+    s.language = KeyIndex(Lower(g.Str(L"idioma", L"auto")), kLanguageKeys, 3, 0);
 
     for (int i = 0; i < kProfileCount; ++i) {
         Reader r{path, L"perfil" + std::to_wstring(i + 1)};
@@ -261,6 +295,8 @@ bool LoadSettings(Settings& s) {
         c.outline = r.Bool(L"contorno", d.outline);
         c.outlineThickness = r.Int(L"grosor_contorno", d.outlineThickness, 1, 10);
         c.outlineColor = r.Color(L"color_contorno", d.outlineColor);
+        c.imagePath = r.Str(L"imagen", d.imagePath);
+        c.imageScale = r.Int(L"escala_imagen", d.imageScale, 10, 400);
         c.cs2Style = r.Int(L"cs2_estilo", d.cs2Style, 0, 7);
         c.cs2FollowRecoil = r.Bool(L"cs2_seguir_retroceso", d.cs2FollowRecoil);
         c.cs2DeployedGap = r.Bool(L"cs2_separacion_arma", d.cs2DeployedGap);
@@ -283,10 +319,14 @@ void SaveSettings(const Settings& s) {
     t += L"; Ejemplos: F8, Ctrl+F8, Alt+Shift+H, ninguna\r\n";
     t += L"tecla_mostrar=" + HotkeyIni(s.toggleKey) + L"\r\n";
     t += L"tecla_perfil=" + HotkeyIni(s.nextProfileKey) + L"\r\n";
+    t += L"; Ocultar la mira con el clic derecho (al apuntar): no, mantener o alternar\r\n";
+    t += L"ocultar_al_apuntar=" + std::wstring(kHideOnAimKeys[std::clamp(s.hideOnAim, 0, 2)]) + L"\r\n";
+    t += L"; Idioma de la interfaz: auto (el de Windows), es o en\r\n";
+    t += L"idioma=" + std::wstring(kLanguageKeys[std::clamp(s.language, 0, 2)]) + L"\r\n";
     for (int i = 0; i < kProfileCount; ++i) {
         const Crosshair& c = s.profiles[i];
         t += L"\r\n[perfil" + num(i + 1) + L"]\r\n";
-        t += L"; forma: cruz, punto, circulo o cruz_circulo\r\n";
+        t += L"; forma: cruz, punto, circulo, cruz_circulo o imagen\r\n";
         t += L"forma=" + std::wstring(ShapeKey(c.shape)) + L"\r\n";
         t += L"largo=" + num(c.length) + L"\r\n";
         t += L"grosor=" + num(c.thickness) + L"\r\n";
@@ -301,6 +341,9 @@ void SaveSettings(const Settings& s) {
         t += L"contorno=" + yes(c.outline) + L"\r\n";
         t += L"grosor_contorno=" + num(c.outlineThickness) + L"\r\n";
         t += L"color_contorno=" + ColorHex(c.outlineColor) + L"\r\n";
+        t += L"; imagen: ruta de un PNG (con forma=imagen); escala_imagen en %\r\n";
+        t += L"imagen=" + c.imagePath + L"\r\n";
+        t += L"escala_imagen=" + num(c.imageScale) + L"\r\n";
         t += L"cs2_estilo=" + num(c.cs2Style) + L"\r\n";
         t += L"cs2_seguir_retroceso=" + yes(c.cs2FollowRecoil) + L"\r\n";
         t += L"cs2_separacion_arma=" + yes(c.cs2DeployedGap) + L"\r\n";

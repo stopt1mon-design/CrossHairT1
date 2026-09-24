@@ -35,16 +35,22 @@ struct Settings {
     int offsetY = 0;
     Hotkey toggleKey{0, VK_F8};
     Hotkey nextProfileKey{};
+    int hideOnAim = 0;  // 0 no; 1 mientras se mantiene el clic derecho; 2 cada clic derecho alterna
+    int language = 0;   // 0 automático (el de Windows), 1 español, 2 inglés
 
     Crosshair& Current() { return profiles[active]; }
 };
 
 struct Preset {
     const wchar_t* name;
+    const wchar_t* nameEn;
     Crosshair crosshair;
 };
 
 // config.cpp
+bool UiEnglish();  // idioma de la interfaz según los ajustes
+// Texto de la interfaz en el idioma activo.
+inline const wchar_t* Tr(const wchar_t* es, const wchar_t* en) { return UiEnglish() ? en : es; }
 std::wstring ConfigPath();
 Settings DefaultSettings();
 bool LoadSettings(Settings& s);  // false si el archivo no existía
@@ -54,6 +60,12 @@ const std::vector<Preset>& Presets();
 std::wstring HotkeyText(const Hotkey& k);
 std::wstring ColorHex(const Rgb& c);
 bool ParseColorHex(const std::wstring& text, Rgb* out);
+
+// image.cpp: dibuja la mira como en pantalla, incluida la forma "imagen" (PNG propio).
+// Necesita GDI+ iniciado (lo inicia UiInit).
+void RenderForScreen(const Crosshair& c, Canvas& out);
+bool ImageUsable(const std::wstring& path);
+void ImageRelease();  // antes de cerrar GDI+
 
 // main.cpp: servicios de la aplicación para la interfaz.
 Settings& AppSettings();

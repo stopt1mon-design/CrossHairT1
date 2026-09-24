@@ -2,6 +2,7 @@
 // Vectores generados con la biblioteca de referencia csgo-sharecode.
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 #include "../src/crosshair.h"
 
@@ -76,6 +77,35 @@ int main() {
     Crosshair back = FromCs2(cs, 1080, Crosshair{});
     Check(back.length == 9 && back.thickness == 2 && back.gap == 2, "ida y vuelta tamanos", "mia");
     Check(back.tStyle && back.centerDot && back.color == mine.color && back.alpha == 180, "ida y vuelta estilo", "mia");
+
+    // Códigos de Crosshair T1: ida y vuelta con todos los campos del dibujo.
+    Crosshair t1;
+    t1.shape = Shape::CrossCircle;
+    t1.length = 14;
+    t1.thickness = 3;
+    t1.gap = -4;
+    t1.radius = 22;
+    t1.rotation = 45;
+    t1.centerDot = true;
+    t1.outline = false;
+    t1.color = Rgb{255, 20, 147};
+    t1.alpha = 200;
+    t1.outlineThickness = 2;
+    t1.outlineColor = Rgb{10, 20, 30};
+    std::string t1code = EncodeT1Code(t1);
+    Crosshair t1back;
+    Check(DecodeT1Code(t1code, Crosshair{}, t1back), "T1 decodificar", t1code.c_str());
+    Check(t1back.shape == t1.shape && t1back.length == 14 && t1back.thickness == 3 && t1back.gap == -4,
+          "T1 tamanos", t1code.c_str());
+    Check(t1back.radius == 22 && t1back.rotation == 45 && t1back.centerDot && !t1back.outline && !t1back.tStyle,
+          "T1 forma", t1code.c_str());
+    Check(t1back.color == t1.color && t1back.alpha == 200 && t1back.outlineThickness == 2 &&
+              t1back.outlineColor == t1.outlineColor,
+          "T1 color", t1code.c_str());
+    std::string broken = t1code;
+    broken[5] = broken[5] == 'A' ? 'B' : 'A';
+    Check(!DecodeT1Code(broken, Crosshair{}, t1back), "T1 rechazar cambio", broken.c_str());
+    Check(!DecodeT1Code("CSGO-WsnnD-eHaMw-QNDf9-oxuDh-ydOUD", Crosshair{}, t1back), "T1 rechazar CS2", "-");
 
     // El dibujo queda centrado y simétrico.
     Canvas canvas;

@@ -44,6 +44,12 @@ float ShapeDist(const Crosshair& c, float px, float py, float cosA, float sinA) 
 }  // namespace
 
 void RenderCrosshair(const Crosshair& c, Canvas& out) {
+    if (c.shape == Shape::Image) {
+        Crosshair dot = c;
+        dot.shape = Shape::Dot;
+        RenderCrosshair(dot, out);
+        return;
+    }
     float ht = c.thickness * 0.5f;
     float extent = 1.0f;
     if (HasCross(c.shape)) {
@@ -85,6 +91,99 @@ void RenderCrosshair(const Crosshair& c, Canvas& out) {
             out.px[static_cast<size_t>(y) * out.side + x] = (to8(a) << 24) | (to8(r) << 16) | (to8(g) << 8) | to8(b);
         }
     }
+}
+
+// ---------- Códigos de Crosshair T1 ----------
+
+namespace {
+
+const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const uint8_t kT1Version = 1;
+const size_t kT1Bytes = 19;
+
+uint8_t U8(int v, int lo, int hi) { return static_cast<uint8_t>(std::clamp(v, lo, hi) - lo); }
+
+}  // namespace
+
+std::string EncodeT1Code(const Crosshair& c) {
+    Shape shape = c.shape == Shape::Image ? Shape::Cross : c.shape;
+    uint8_t b[kT1Bytes] = {
+        kT1Version,
+        static_cast<uint8_t>(shape),
+        U8(c.length, 0, 200),
+        U8(c.thickness, 1, 50),
+        U8(c.gap, -50, 200),
+        U8(c.dotSize, 1, 100),
+        U8(c.radius, 1, 200),
+        U8(c.rotation, 0, 90),
+        static_cast<uint8_t>((c.tStyle ? 1 : 0) | (c.centerDot ? 2 : 0) | (c.outline ? 4 : 0)),
+        c.color.r, c.color.g, c.color.b,
+        U8(c.alpha, 0, 255),
+        U8(c.outlineThickness, 1, 10),
+        c.outlineColor.r, c.outlineColor.g, c.outlineColor.b,
+        0, 0,
+    };
+    unsigned sum = 0;
+    for (size_t i = 0; i + 2 < kT1Bytes; ++i) sum = (sum * 31 + b[i]) & 0xFFFF;
+    b[kT1Bytes - 2] = static_cast<uint8_t>(sum >> 8);
+    b[kT1Bytes - 1] = static_cast<uint8_t>(sum);
+
+    std::string out = "T1-";
+    uint32_t acc = 0;
+    int bits = 0;
+    for (uint8_t v : b) {
+        acc = (acc << 8) | v;
+        bits += 8;
+        while (bits >= 6) {
+            bits -= 6;
+            out += kB64[(acc >> bits) & 63];
+        }
+    }
+    if (bits > 0) out += kB64[(acc << (6 - bits)) & 63];
+    return out;
+}
+
+bool DecodeT1Code(const std::string& input, const Crosshair& base, Crosshair& out) {
+    std::string code;
+    for (char ch : input) {
+        if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') code += ch;
+    }
+    if (code.size() < 3 || (code[0] != 'T' && code[0] != 't') || code[1] != '1' || code[2] != '-') return false;
+    std::vector<uint8_t> b;
+    uint32_t acc = 0;
+    int bits = 0;
+    for (size_t i = 3; i < code.size(); ++i) {
+        const char* pos = std::char_traits<char>::find(kB64, 64, code[i]);
+        if (!pos) return false;
+        acc = (acc << 6) | static_cast<uint32_t>(pos - kB64);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            b.push_back(static_cast<uint8_t>(acc >> bits));
+        }
+    }
+    if (b.size() != kT1Bytes || b[0] != kT1Version || b[1] > static_cast<uint8_t>(Shape::CrossCircle)) return false;
+    unsigned sum = 0;
+    for (size_t i = 0; i + 2 < kT1Bytes; ++i) sum = (sum * 31 + b[i]) & 0xFFFF;
+    if (b[kT1Bytes - 2] != static_cast<uint8_t>(sum >> 8) || b[kT1Bytes - 1] != static_cast<uint8_t>(sum)) return false;
+
+    Crosshair c = base;
+    c.shape = static_cast<Shape>(b[1]);
+    c.length = std::min(b[2], uint8_t{200});
+    c.thickness = std::min(b[3] + 1, 50);
+    c.gap = std::min(b[4] - 50, 200);
+    c.dotSize = std::min(b[5] + 1, 100);
+    c.radius = std::min(b[6] + 1, 200);
+    c.rotation = std::min(b[7], uint8_t{90});
+    c.tStyle = (b[8] & 1) != 0;
+    c.centerDot = (b[8] & 2) != 0;
+    c.outline = (b[8] & 4) != 0;
+    c.color = Rgb{b[9], b[10], b[11]};
+    c.alpha = b[12];
+    c.outlineThickness = std::min(b[13] + 1, 10);
+    c.outlineColor = Rgb{b[14], b[15], b[16]};
+    out = c;
+    return true;
 }
 
 // ---------- Códigos de CS2 ----------

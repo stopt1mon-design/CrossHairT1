@@ -12,7 +12,7 @@ struct Rgb {
     bool operator!=(const Rgb& o) const { return !(*this == o); }
 };
 
-enum class Shape : int { Cross = 0, Dot = 1, Circle = 2, CrossCircle = 3 };
+enum class Shape : int { Cross = 0, Dot = 1, Circle = 2, CrossCircle = 3, Image = 4 };
 
 // Todas las medidas están en píxeles reales de la pantalla.
 struct Crosshair {
@@ -30,6 +30,10 @@ struct Crosshair {
     bool outline = true;
     int outlineThickness = 1;
     Rgb outlineColor{0, 0, 0};
+    // Forma "imagen": un PNG propio. RenderCrosshair no lo carga (lo hace la parte de Windows)
+    // y, si no hay imagen, dibuja un punto.
+    std::wstring imagePath;
+    int imageScale = 100;  // %
     // Valores de CS2 que no afectan al dibujo, pero se conservan al exportar.
     int cs2Style = 4;
     bool cs2FollowRecoil = false;
@@ -45,6 +49,12 @@ struct Canvas {
 };
 
 void RenderCrosshair(const Crosshair& c, Canvas& out);
+
+// ---- Códigos de Crosshair T1 (formato "T1-xxxx"): guardan todo lo que se dibuja salvo la imagen ----
+
+std::string EncodeT1Code(const Crosshair& c);
+// Solo cambia los campos del dibujo; lo demás (imagen, valores de CS2) se toma de "base".
+bool DecodeT1Code(const std::string& code, const Crosshair& base, Crosshair& out);
 
 // ---- Códigos de CS2 (formato "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx") ----
 

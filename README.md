@@ -14,8 +14,13 @@ Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin t
 - **Mira siempre centrada**: se coloca en el centro exacto de la pantalla en píxeles reales y se recoloca sola si cambias la resolución, la escala de Windows o el monitor.
 - **No estorba**: la ventana es transparente, siempre encima y deja pasar los clics. No aparece en la barra de tareas ni en Alt+Tab.
 - **Opciones de la mira de CS2**: largo, grosor, separación (también negativa), contorno y su grosor, punto central, estilo T, color con los colores de CS2 o RGB libre, y opacidad.
-- **Extras**: formas de punto, círculo y cruz con círculo, rotación (cruz en X), color del contorno, desplazamiento, elección de monitor y plantillas listas.
+- **Galería de 12 miras listas**, dibujadas de verdad en cada ficha: un clic y ya la tienes en el perfil.
+- **Tu propia imagen como mira**: elige un PNG con fondo transparente y ajusta su escala y opacidad.
+- **Ocultar la mira al apuntar**: opcional, mientras mantienes el clic derecho o alternando con cada clic.
+- **Extras**: formas de punto, círculo y cruz con círculo, rotación (cruz en X), color del contorno, desplazamiento y elección de monitor.
+- **Comparte tu mira con un código T1** (`T1-…`): guarda el diseño completo, círculo y rotación incluidos.
 - **Importar y exportar códigos de CS2** (`CSGO-xxxxx-…`): pega el código de tu mira de CS2 y se convierte a tu resolución, o copia el de tu mira para usarlo en el juego.
+- **En español e inglés**: elige el idioma o deja que siga el de Windows.
 - **5 perfiles**, como en el software de un ratón, con atajo opcional para pasar de uno a otro.
 - **Atajos configurables**: `F8` muestra u oculta la mira por defecto.
 - **Iniciar con Windows**, opcional.
@@ -33,7 +38,7 @@ Todo se guarda solo en `crosshair.ini`, junto al `.exe`. Ese archivo también se
 
 ### Códigos de CS2
 
-En CS2 abre *Ajustes > Juego > Mira*, pulsa *Compartir o importar* y copia el código. En Crosshair T1 ve a la pestaña **CS2** y pulsa *Pegar e importar*. Las medidas de CS2 dependen de la resolución, así que se convierten a píxeles con la altura de tu pantalla. Los estilos dinámicos y el seguimiento del retroceso solo existen dentro del juego: aquí la mira es estática. El círculo y la rotación no existen en CS2 y no se exportan.
+En CS2 abre *Ajustes > Juego > Mira*, pulsa *Compartir o importar* y copia el código. En Crosshair T1 ve a la pestaña **Códigos** y pulsa *Pegar e importar* (sirve igual para códigos `T1-…`). Las medidas de CS2 dependen de la resolución, así que se convierten a píxeles con la altura de tu pantalla. Los estilos dinámicos y el seguimiento del retroceso solo existen dentro del juego: aquí la mira es estática. El círculo y la rotación no existen en CS2 y no se exportan.
 
 ## Compilar
 
@@ -54,8 +59,8 @@ ctest --test-dir build -C Release
 ```sh
 x86_64-w64-mingw32-windres res/app.rc -O coff -o app.res.o
 x86_64-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -s \
-  src/main.cpp src/ui.cpp src/config.cpp src/crosshair.cpp app.res.o -o CrosshairT1.exe \
-  -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32
+  src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/crosshair.cpp app.res.o -o CrosshairT1.exe \
+  -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32 -lcomdlg32
 ```
 
 Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y el `.exe` queda disponible para descargar.
@@ -64,11 +69,12 @@ Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y 
 
 | Archivo | Contenido |
 |---|---|
-| `src/crosshair.cpp` | Dibujo de la mira y códigos de CS2 (sin dependencias de Windows) |
+| `src/crosshair.cpp` | Dibujo de la mira y códigos T1 y de CS2 (sin dependencias de Windows) |
 | `src/main.cpp` | Ventana de la mira, centrado, bandeja, atajos e inicio con Windows |
 | `src/ui.cpp` | Ventana mini y ventana de configuración (GDI+) |
+| `src/image.cpp` | Mira con imagen propia (PNG) |
 | `src/config.cpp` | Lectura y guardado de `crosshair.ini`, plantillas |
-| `tests/crosshair_test.cpp` | Pruebas del dibujo y de los códigos de CS2 |
+| `tests/crosshair_test.cpp` | Pruebas del dibujo y de los códigos T1 y de CS2 |
 | `res/` | Icono, manifiesto y datos de versión del `.exe` (`tools/make_icon.cpp` regenera el icono) |
 
 ## Seguridad y origen
@@ -83,7 +89,7 @@ Descárgalo solo desde [Releases](https://github.com/stopt1mon-design/CrossHairT
 
 ## Anti-cheat
 
-Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
+Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. Solo si activas *Ocultar la mira al apuntar* consulta si el botón derecho del ratón está pulsado, y nada más. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
 
 ## Licencia
 

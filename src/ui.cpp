@@ -3,6 +3,7 @@
 
 #include "app.h"
 
+#include <commdlg.h>
 #include <objidl.h>
 
 #include <algorithm>
@@ -42,7 +43,9 @@ const Rgb kOutlineSwatches[] = {{0, 0, 0}, {255, 255, 255}, {40, 40, 40}, {128, 
 
 // ---------- Controles ----------
 
-enum class WType { Label, Info, Divider, Slider, Toggle, Segmented, Button, Swatches, Hotkey, ColorEdit, CodeEdit, Preview };
+enum class WType {
+    Label, Info, Divider, Slider, Toggle, Segmented, Button, Swatches, Hotkey, ColorEdit, CodeEdit, Preview, PresetTile
+};
 
 struct Widget {
     WType type = WType::Label;
@@ -54,6 +57,7 @@ struct Widget {
     bool muted = false;
     bool primary = false;
     bool structural = false;
+    bool uiOnly = false;  // cambia algo fuera de la mira: solo se repinta
     int min = 0, max = 0;
     std::vector<std::wstring> options;
     std::vector<Rgb> colors;
@@ -277,7 +281,7 @@ void PaintPreview(gp::Graphics& g, const Panel& p, const Widget& w) {
     }
 
     Canvas canvas;
-    RenderCrosshair(AppSettings().Current(), canvas);
+    RenderForScreen(AppSettings().Current(), canvas);
     const int zooms[] = {1, 2, 4};
     int z = zooms[std::clamp(p.zoom, 0, 2)];
     gp::Bitmap bmp(canvas.side, canvas.side, canvas.side * 4, PixelFormat32bppPARGB,
@@ -293,10 +297,39 @@ void PaintPreview(gp::Graphics& g, const Panel& p, const Widget& w) {
     g.SetInterpolationMode(gp::InterpolationModeDefault);
 
     gp::Color caption = p.bg >= 2 ? gp::Color(160, 0, 0, 0) : gp::Color(150, 255, 255, 255);
-    Txt(g, z == 1 ? L"Tamaño real" : L"Zoom " + std::to_wstring(z) + L"x",
+    Txt(g, z == 1 ? std::wstring(Tr(L"Tamaño real", L"Actual size")) : L"Zoom " + std::to_wstring(z) + L"x",
              gp::RectF(w.rc.X + 10 * s, w.rc.Y + w.rc.Height - 26 * s, 160 * s, 20 * s), 11 * s, false, caption);
     g.ResetClip();
     StrokeRound(g, w.rc, 10 * s, kBorder, 1);
+}
+
+// Ficha de la galería: la mira de la plantilla dibujada de verdad, con su nombre debajo.
+void PaintPresetTile(gp::Graphics& g, const Panel& p, const Widget& w, bool hot) {
+    float s = p.s;
+    const Preset& preset = Presets()[w.min];
+    FillRound(g, w.rc, 8 * s, hot ? kFieldHot : kField);
+    StrokeRound(g, w.rc, 8 * s, hot ? kAccent : kBorder, 1);
+    gp::RectF art(w.rc.X + 6 * s, w.rc.Y + 6 * s, w.rc.Width - 12 * s, w.rc.Height - 30 * s);
+    FillRound(g, art, 6 * s, gp::Color(255, 0, 0, 0));
+    Canvas canvas;
+    RenderCrosshair(preset.crosshair, canvas);
+    int z = canvas.side * 2 <= art.Height - 6 * s ? 2 : 1;
+    gp::Bitmap bmp(canvas.side, canvas.side, canvas.side * 4, PixelFormat32bppPARGB,
+                   reinterpret_cast<BYTE*>(canvas.px.data()));
+    float left = std::round(art.X + art.Width / 2 - canvas.center * z);
+    float top = std::round(art.Y + art.Height / 2 - canvas.center * z);
+    gp::GraphicsPath clip;
+    RoundPath(clip, art, 6 * s);
+    g.SetClip(&clip);
+    g.SetInterpolationMode(gp::InterpolationModeNearestNeighbor);
+    g.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
+    g.DrawImage(&bmp, gp::RectF(left, top, static_cast<float>(canvas.side * z), static_cast<float>(canvas.side * z)));
+    g.SetPixelOffsetMode(gp::PixelOffsetModeDefault);
+    g.SetInterpolationMode(gp::InterpolationModeDefault);
+    g.ResetClip();
+    Txt(g, UiEnglish() ? preset.nameEn : preset.name,
+        gp::RectF(w.rc.X + 6 * s, w.rc.Y + w.rc.Height - 24 * s, w.rc.Width - 12 * s, 20 * s), 12 * s, hot,
+        hot ? kText : kMuted, gp::StringAlignmentCenter);
 }
 
 void PaintWidget(gp::Graphics& g, const Panel& p, const Widget& w, int index) {
@@ -401,7 +434,7 @@ void PaintWidget(gp::Graphics& g, const Panel& p, const Widget& w, int index) {
             gp::RectF box = BoxOf(w, s);
             FillRound(g, box, 7 * s, hot || capturing ? kFieldHot : kField);
             StrokeRound(g, box, 7 * s, capturing ? kAccent : kBorder, 1);
-            Txt(g, capturing ? L"Pulsa una tecla…" : HotkeyText(w.getKey()), box, 12.5f * s, false,
+            Txt(g, capturing ? std::wstring(Tr(L"Pulsa una tecla…", L"Press a key…")) : HotkeyText(w.getKey()), box, 12.5f * s, false,
                      capturing ? kAccentHot : kText, gp::StringAlignmentCenter);
             break;
         }
@@ -422,6 +455,9 @@ void PaintWidget(gp::Graphics& g, const Panel& p, const Widget& w, int index) {
         }
         case WType::Preview:
             PaintPreview(g, p, w);
+            break;
+        case WType::PresetTile:
+            PaintPresetTile(g, p, w, hot);
             break;
     }
 }
@@ -458,6 +494,8 @@ void Paint(Panel& p) {
 struct Builder {
     Panel& p;
     float x, y, w;
+
+    std::vector<Widget>& Widgets() { return p.w; }
 
     Widget& Add(WType type, float h, float gapAfter) {
         Widget wd;
@@ -558,133 +596,226 @@ std::vector<std::wstring> ProfileNames() {
     return names;
 }
 
-void BuildShapeTab(Builder& b) {
+std::wstring FileName(const std::wstring& path) {
+    size_t slash = path.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? path : path.substr(slash + 1);
+}
+
+void ChooseImage(HWND owner) {
+    wchar_t file[MAX_PATH] = {};
+    OPENFILENAMEW ofn = {};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = owner;
+    ofn.lpstrFilter = UiEnglish() ? L"Images (PNG, BMP, JPG, GIF)\0*.png;*.bmp;*.jpg;*.jpeg;*.gif\0"
+                                  : L"Imágenes (PNG, BMP, JPG, GIF)\0*.png;*.bmp;*.jpg;*.jpeg;*.gif\0";
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&ofn)) return;
+    Cur().imagePath = file;
+    Cur().shape = Shape::Image;
+    Changed(true);
+}
+
+void BuildShapeTab(Builder& b, Panel& p) {
     Crosshair& c = Cur();
     bool cross = c.shape == Shape::Cross || c.shape == Shape::CrossCircle;
     bool circle = c.shape == Shape::Circle || c.shape == Shape::CrossCircle;
-    b.Label(L"Forma");
-    b.Segmented({L"Cruz", L"Punto", L"Círculo", L"Cruz + círculo"}, [] { return static_cast<int>(Cur().shape); },
-                [](int v) { Cur().shape = static_cast<Shape>(v); }, true);
+    b.Label(Tr(L"Forma", L"Shape"));
+    b.Segmented({Tr(L"Cruz", L"Cross"), Tr(L"Punto", L"Dot"), Tr(L"Círculo", L"Circle"),
+                 Tr(L"Cruz+aro", L"Cross+ring"), Tr(L"Imagen", L"Image")},
+                [] { return static_cast<int>(Cur().shape); }, [](int v) { Cur().shape = static_cast<Shape>(v); }, true);
+    if (c.shape == Shape::Image) {
+        HWND owner = p.hwnd;
+        b.Button(c.imagePath.empty() ? Tr(L"Elegir imagen…", L"Choose image…") : Tr(L"Cambiar imagen…", L"Change image…"),
+                 [owner] { ChooseImage(owner); }, true);
+        b.Info([] {
+            const std::wstring& path = Cur().imagePath;
+            if (path.empty()) {
+                return std::wstring(Tr(L"Aún no has elegido una imagen: se muestra un punto.",
+                                       L"No image chosen yet: a dot is shown instead."));
+            }
+            if (!ImageUsable(path)) {
+                return Tr(L"No se puede abrir ", L"Can't open ") + FileName(path) +
+                       Tr(L". Se muestra un punto.", L". A dot is shown instead.");
+            }
+            return FileName(path);
+        }, 20, 12);
+        b.Slider(Tr(L"Escala", L"Scale"), 10, 400, [] { return Cur().imageScale; },
+                 [](int v) { Cur().imageScale = v; }, L"%");
+        b.Slider(Tr(L"Opacidad", L"Opacity"), 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
+                 [](int v) { Cur().alpha = static_cast<int>(std::lround(v * 2.55)); }, L"%");
+        b.Info([] {
+            return std::wstring(Tr(
+                L"Usa un PNG con fondo transparente. El centro de la imagen será el centro de la mira. La imagen "
+                L"se lee de tu disco y no sale de tu PC.",
+                L"Use a PNG with a transparent background. The center of the image becomes the center of the "
+                L"crosshair. The image is read from your disk and never leaves your PC."));
+        }, 64);
+        return;
+    }
     if (cross) {
-        b.Slider(L"Largo", 0, 60, [] { return Cur().length; }, [](int v) { Cur().length = v; });
-        b.Slider(L"Grosor", 1, 20, [] { return Cur().thickness; }, [](int v) { Cur().thickness = v; });
-        b.Slider(L"Separación", -10, 60, [] { return Cur().gap; }, [](int v) { Cur().gap = v; });
-        b.Slider(L"Rotación", 0, 90, [] { return Cur().rotation; }, [](int v) { Cur().rotation = v; }, L"°");
+        b.Slider(Tr(L"Largo", L"Length"), 0, 60, [] { return Cur().length; }, [](int v) { Cur().length = v; });
+        b.Slider(Tr(L"Grosor", L"Thickness"), 1, 20, [] { return Cur().thickness; }, [](int v) { Cur().thickness = v; });
+        b.Slider(Tr(L"Separación", L"Gap"), -10, 60, [] { return Cur().gap; }, [](int v) { Cur().gap = v; });
+        b.Slider(Tr(L"Rotación", L"Rotation"), 0, 90, [] { return Cur().rotation; }, [](int v) { Cur().rotation = v; },
+                 L"°");
     }
     if (c.shape == Shape::Dot) {
-        b.Slider(L"Tamaño del punto", 1, 40, [] { return Cur().dotSize; }, [](int v) { Cur().dotSize = v; });
+        b.Slider(Tr(L"Tamaño del punto", L"Dot size"), 1, 40, [] { return Cur().dotSize; },
+                 [](int v) { Cur().dotSize = v; });
     }
     if (circle) {
-        b.Slider(L"Radio del círculo", 2, 120, [] { return Cur().radius; }, [](int v) { Cur().radius = v; });
-        if (!cross) b.Slider(L"Grosor", 1, 20, [] { return Cur().thickness; }, [](int v) { Cur().thickness = v; });
+        b.Slider(Tr(L"Radio del círculo", L"Circle radius"), 2, 120, [] { return Cur().radius; },
+                 [](int v) { Cur().radius = v; });
+        if (!cross) {
+            b.Slider(Tr(L"Grosor", L"Thickness"), 1, 20, [] { return Cur().thickness; },
+                     [](int v) { Cur().thickness = v; });
+        }
     }
     if (cross) {
-        b.Toggle(L"Estilo T (sin brazo superior)", [] { return Cur().tStyle ? 1 : 0; },
+        b.Toggle(Tr(L"Estilo T (sin brazo superior)", L"T style (no top arm)"), [] { return Cur().tStyle ? 1 : 0; },
                  [](int v) { Cur().tStyle = v != 0; });
     }
     if (c.shape != Shape::Dot) {
-        b.Toggle(L"Punto central", [] { return Cur().centerDot ? 1 : 0; }, [](int v) { Cur().centerDot = v != 0; });
+        b.Toggle(Tr(L"Punto central", L"Center dot"), [] { return Cur().centerDot ? 1 : 0; },
+                 [](int v) { Cur().centerDot = v != 0; });
     }
-    b.Toggle(L"Contorno", [] { return Cur().outline ? 1 : 0; }, [](int v) { Cur().outline = v != 0; }, true);
+    b.Toggle(Tr(L"Contorno", L"Outline"), [] { return Cur().outline ? 1 : 0; }, [](int v) { Cur().outline = v != 0; },
+             true);
     if (c.outline) {
-        b.Slider(L"Grosor del contorno", 1, 5, [] { return Cur().outlineThickness; },
+        b.Slider(Tr(L"Grosor del contorno", L"Outline thickness"), 1, 5, [] { return Cur().outlineThickness; },
                  [](int v) { Cur().outlineThickness = v; });
     }
 }
 
 void BuildColorTab(Builder& b) {
-    b.Label(L"Color de la mira");
+    b.Label(Tr(L"Color de la mira", L"Crosshair color"));
     b.Swatches(std::vector<Rgb>(std::begin(kMainSwatches), std::end(kMainSwatches)), [] { return Cur().color; },
                [](Rgb c) { Cur().color = c; });
-    b.Slider(L"Rojo", 0, 255, [] { return static_cast<int>(Cur().color.r); },
+    b.Slider(Tr(L"Rojo", L"Red"), 0, 255, [] { return static_cast<int>(Cur().color.r); },
              [](int v) { Cur().color.r = static_cast<uint8_t>(v); }, L"");
-    b.Slider(L"Verde", 0, 255, [] { return static_cast<int>(Cur().color.g); },
+    b.Slider(Tr(L"Verde", L"Green"), 0, 255, [] { return static_cast<int>(Cur().color.g); },
              [](int v) { Cur().color.g = static_cast<uint8_t>(v); }, L"");
-    b.Slider(L"Azul", 0, 255, [] { return static_cast<int>(Cur().color.b); },
+    b.Slider(Tr(L"Azul", L"Blue"), 0, 255, [] { return static_cast<int>(Cur().color.b); },
              [](int v) { Cur().color.b = static_cast<uint8_t>(v); }, L"");
-    b.ColorEdit(L"Código de color", [] { return Cur().color; }, [](Rgb c) { Cur().color = c; });
-    b.Slider(L"Opacidad", 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
+    b.ColorEdit(Tr(L"Código de color", L"Color code"), [] { return Cur().color; }, [](Rgb c) { Cur().color = c; });
+    b.Slider(Tr(L"Opacidad", L"Opacity"), 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
              [](int v) { Cur().alpha = static_cast<int>(std::lround(v * 2.55)); }, L"%");
     b.Divider();
-    b.Label(L"Color del contorno");
+    b.Label(Tr(L"Color del contorno", L"Outline color"));
     b.Swatches(std::vector<Rgb>(std::begin(kOutlineSwatches), std::end(kOutlineSwatches)),
                [] { return Cur().outlineColor; }, [](Rgb c) { Cur().outlineColor = c; });
-    b.ColorEdit(L"Código del contorno", [] { return Cur().outlineColor; }, [](Rgb c) { Cur().outlineColor = c; });
+    b.ColorEdit(Tr(L"Código del contorno", L"Outline code"), [] { return Cur().outlineColor; },
+                [](Rgb c) { Cur().outlineColor = c; });
 }
 
 void BuildPositionTab(Builder& b) {
     std::vector<RECT> monitors = AppMonitors();
     std::vector<std::wstring> names;
     for (size_t i = 0; i < monitors.size() && i < 4; ++i) {
-        names.push_back(i == 0 ? L"Principal" : L"Pantalla " + std::to_wstring(i + 1));
+        names.push_back(i == 0 ? std::wstring(Tr(L"Principal", L"Primary"))
+                               : Tr(L"Pantalla ", L"Screen ") + std::to_wstring(i + 1));
     }
-    b.Label(L"Pantalla");
+    b.Label(Tr(L"Pantalla", L"Screen"));
     b.Segmented(names, [n = names.size()] { return std::clamp(AppSettings().monitor, 0, static_cast<int>(n) - 1); },
                 [](int v) { AppSettings().monitor = v; }, true);
     b.Info([] {
         RECT r = AppTargetMonitor();
         int w = r.right - r.left, h = r.bottom - r.top;
         const Settings& s = AppSettings();
-        return L"Resolución " + std::to_wstring(w) + L" × " + std::to_wstring(h) + L". Centro de la mira en (" +
-               std::to_wstring(w / 2 + s.offsetX) + L", " + std::to_wstring(h / 2 + s.offsetY) + L").";
+        return Tr(L"Resolución ", L"Resolution ") + std::to_wstring(w) + L" × " + std::to_wstring(h) +
+               Tr(L". Centro de la mira en (", L". Crosshair center at (") + std::to_wstring(w / 2 + s.offsetX) +
+               L", " + std::to_wstring(h / 2 + s.offsetY) + L").";
     }, 20, 12);
-    b.Slider(L"Desplazamiento horizontal", -500, 500, [] { return AppSettings().offsetX; },
+    b.Slider(Tr(L"Desplazamiento horizontal", L"Horizontal offset"), -500, 500, [] { return AppSettings().offsetX; },
              [](int v) { AppSettings().offsetX = v; });
-    b.Slider(L"Desplazamiento vertical", -500, 500, [] { return AppSettings().offsetY; },
+    b.Slider(Tr(L"Desplazamiento vertical", L"Vertical offset"), -500, 500, [] { return AppSettings().offsetY; },
              [](int v) { AppSettings().offsetY = v; });
-    b.Button(L"Volver al centro exacto", [] {
+    b.Button(Tr(L"Volver al centro exacto", L"Back to exact center"), [] {
         AppSettings().offsetX = 0;
         AppSettings().offsetY = 0;
         Changed(false);
     });
     b.Info([] {
-        return std::wstring(
+        return std::wstring(Tr(
             L"La mira se coloca en el centro exacto de la pantalla, en píxeles reales, y se recoloca sola si "
-            L"cambias la resolución, la escala de Windows o el monitor. Usa el modo ventana sin bordes en tus juegos.");
+            L"cambias la resolución, la escala de Windows o el monitor. Usa el modo ventana sin bordes en tus juegos.",
+            L"The crosshair sits at the exact center of the screen, in real pixels, and moves by itself if you "
+            L"change the resolution, the Windows scale or the monitor. Use borderless windowed mode in your games."));
     }, 64);
 }
 
-void BuildGeneralTab(Builder& b, Panel& p) {
-    b.Label(L"Atajos de teclado");
-    b.HotkeyRow(L"Mostrar u ocultar la mira", [] { return AppSettings().toggleKey; },
-                [](Hotkey k) { AppSettings().toggleKey = k; });
-    b.HotkeyRow(L"Pasar al siguiente perfil", [] { return AppSettings().nextProfileKey; },
-                [](Hotkey k) { AppSettings().nextProfileKey = k; });
-    b.Info([] { return std::wstring(L"Haz clic y pulsa la combinación. Esc cancela y Retroceso quita el atajo."); },
-           18, 6);
-    b.Divider();
-    b.Toggle(L"Iniciar con Windows", [] { return AppAutostart() ? 1 : 0; }, [](int v) { AppSetAutostart(v != 0); });
-    b.Divider();
-    b.Label(L"Plantillas para el perfil actual");
+void BuildGalleryTab(Builder& b) {
+    b.Label(Tr(L"Elige una mira para el perfil actual", L"Pick a crosshair for the current profile"));
     const auto& presets = Presets();
-    float colW = (b.w - 10) / 2;
+    const int cols = 3;
+    float gap = 10;
+    float tileW = (b.w - gap * (cols - 1)) / cols;
+    float tileH = 92;
     for (size_t i = 0; i < presets.size(); ++i) {
-        float px = b.x + (i % 2) * (colW + 10);
-        float py = b.y + (i / 2) * 40;
-        Widget& wd = b.AddAt(WType::Button, px, py, colW, 32);
-        wd.text = presets[i].name;
+        float px = b.x + (i % cols) * (tileW + gap);
+        float py = b.y + (i / cols) * (tileH + gap);
+        Widget& wd = b.AddAt(WType::PresetTile, px, py, tileW, tileH);
+        wd.min = static_cast<int>(i);
         wd.structural = true;
         wd.click = [i] {
-            Cur() = Presets()[i].crosshair;
+            Crosshair c = Presets()[i].crosshair;
+            c.imagePath = Cur().imagePath;  // la imagen elegida se conserva por si vuelves a ella
+            c.imageScale = Cur().imageScale;
+            Cur() = c;
             Changed(true);
         };
     }
-    b.y += ((presets.size() + 1) / 2) * 40 + 4;
+    b.y += ((presets.size() + cols - 1) / cols) * (tileH + gap) + 2;
+    b.Info([] {
+        return std::wstring(Tr(L"Después puedes retocarla en Forma y Color. Se guarda sola en el perfil.",
+                               L"You can then tweak it in Shape and Color. It's saved to the profile automatically."));
+    }, 20, 0);
+}
+
+void BuildGeneralTab(Builder& b) {
+    b.Label(Tr(L"Atajos de teclado", L"Hotkeys"));
+    b.HotkeyRow(Tr(L"Mostrar u ocultar la mira", L"Show or hide the crosshair"),
+                [] { return AppSettings().toggleKey; }, [](Hotkey k) { AppSettings().toggleKey = k; });
+    b.HotkeyRow(Tr(L"Pasar al siguiente perfil", L"Next profile"), [] { return AppSettings().nextProfileKey; },
+                [](Hotkey k) { AppSettings().nextProfileKey = k; });
+    b.Info([] {
+        return std::wstring(Tr(L"Haz clic y pulsa la combinación. Esc cancela y Retroceso quita el atajo.",
+                               L"Click and press the combination. Esc cancels and Backspace clears it."));
+    }, 18, 6);
+    b.Divider();
+    b.Label(Tr(L"Ocultar la mira al apuntar (clic derecho)", L"Hide the crosshair when aiming (right click)"));
+    b.Segmented({Tr(L"No", L"Off"), Tr(L"Al mantener", L"While held"), Tr(L"Alternar", L"Toggle")},
+                [] { return AppSettings().hideOnAim; }, [](int v) { AppSettings().hideOnAim = v; }, false, 32, 6);
+    b.Info([] {
+        return std::wstring(Tr(
+            L"Útil con miras de francotirador o al apuntar con la mira del arma. Solo se consulta si el botón "
+            L"derecho está pulsado, nunca el teclado.",
+            L"Handy with scopes or when aiming down sights. It only checks whether the right mouse button is "
+            L"pressed, never the keyboard."));
+    }, 34, 6);
+    b.Divider();
+    b.Label(Tr(L"Idioma", L"Language"));
+    b.Segmented({Tr(L"Automático", L"Automatic"), L"Español", L"English"}, [] { return AppSettings().language; },
+                [](int v) { AppSettings().language = v; }, true, 32, 12);
+    b.Toggle(Tr(L"Iniciar con Windows", L"Start with Windows"), [] { return AppAutostart() ? 1 : 0; },
+             [](int v) { AppSetAutostart(v != 0); });
+    b.Widgets().back().uiOnly = true;
     int slot = AppSettings().active;
-    b.Button(L"Restablecer este perfil", [slot] {
+    b.Button(Tr(L"Restablecer este perfil", L"Reset this profile"), [slot] {
         AppSettings().profiles[slot] = DefaultSettings().profiles[slot];
         Changed(true);
     });
-    b.Info([] { return L"Archivo de configuración: " + ConfigPath(); }, 34, 0);
-    (void)p;
+    b.Info([] { return Tr(L"Archivo de configuración: ", L"Settings file: ") + ConfigPath(); }, 34, 0);
 }
 
-void BuildCs2Tab(Builder& b, Panel& p) {
+void BuildShareTab(Builder& b, Panel& p) {
     Panel* pp = &p;
-    b.Label(L"Importar desde CS2");
     b.Info([] {
-        return std::wstring(L"En CS2 abre Ajustes > Juego > Mira, pulsa \"Compartir o importar\" y copia el código.");
-    }, 34, 8);
+        return std::wstring(Tr(L"Pega aquí un código de Crosshair T1 (T1-…) o de CS2 (CSGO-…).",
+                               L"Paste a Crosshair T1 code (T1-…) or a CS2 code (CSGO-…) here."));
+    }, 18, 8);
     Widget& edit = b.Add(WType::CodeEdit, 38, 10);
     edit.getText = [pp] { return pp->code; };
     edit.onEdit = [pp](const std::wstring& text) { pp->code = text; };
@@ -692,46 +823,78 @@ void BuildCs2Tab(Builder& b, Panel& p) {
     auto import = [pp] {
         std::string code;
         for (wchar_t ch : pp->code) code += static_cast<char>(ch < 128 ? ch : '?');
+        std::wstring slot = std::to_wstring(AppSettings().active + 1);
+        Crosshair t1;
         Cs2Crosshair cs;
-        if (DecodeCs2Code(code, cs)) {
+        if (DecodeT1Code(code, Cur(), t1)) {
+            Cur() = t1;
+            pp->status = Tr(L"Mira importada en el perfil ", L"Crosshair imported into profile ") + slot + L".";
+            Changed(true);
+        } else if (DecodeCs2Code(code, cs)) {
             Cur() = FromCs2(cs, ScreenHeight(), Cur());
-            pp->status = L"Mira importada en el perfil " + std::to_wstring(AppSettings().active + 1) + L".";
+            pp->status = Tr(L"Mira de CS2 importada en el perfil ", L"CS2 crosshair imported into profile ") + slot +
+                         L".";
             Changed(true);
         } else {
-            pp->status = L"Ese código no es válido. Debe tener la forma CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.";
+            pp->status = Tr(L"Ese código no es válido. Debe empezar por T1- o por CSGO-.",
+                            L"That code isn't valid. It must start with T1- or CSGO-.");
             RefreshPanels(false);
         }
     };
     float half = (b.w - 10) / 2;
     Widget& paste = b.AddAt(WType::Button, b.x, b.y, half, 34);
-    paste.text = L"Pegar e importar";
+    paste.text = Tr(L"Pegar e importar", L"Paste and import");
     paste.click = [pp, import] {
         pp->code = PasteText(pp->hwnd);
         import();
     };
     Widget& imp = b.AddAt(WType::Button, b.x + half + 10, b.y, half, 34);
-    imp.text = L"Importar";
+    imp.text = Tr(L"Importar", L"Import");
     imp.primary = true;
     imp.click = import;
     b.y += 44;
     b.Info([pp] { return pp->status; }, 34, 8, true);
     b.Divider();
-    b.Label(L"Exportar a CS2");
-    b.Button(L"Copiar el código de esta mira", [pp] {
+
+    b.Label(Tr(L"Compartir tu mira", L"Share your crosshair"));
+    Widget& t1 = b.AddAt(WType::Button, b.x, b.y, half, 34);
+    t1.text = Tr(L"Copiar código T1", L"Copy T1 code");
+    t1.click = [pp] {
+        const Crosshair& c = Cur();
+        std::string code = EncodeT1Code(c);
+        pp->code.assign(code.begin(), code.end());
+        CopyText(pp->hwnd, pp->code);
+        pp->status = Tr(L"Código T1 copiado. Guarda todo el diseño; pásalo a quien quieras.",
+                        L"T1 code copied. It keeps the whole design; send it to anyone.");
+        if (c.shape == Shape::Image) {
+            pp->status += Tr(L" La imagen no cabe en un código: se copia una cruz.",
+                             L" An image can't fit in a code: a cross is copied instead.");
+        }
+        RefreshPanels(false);
+    };
+    Widget& cs2 = b.AddAt(WType::Button, b.x + half + 10, b.y, half, 34);
+    cs2.text = Tr(L"Copiar código de CS2", L"Copy CS2 code");
+    cs2.click = [pp] {
         const Crosshair& c = Cur();
         std::string code = EncodeCs2Code(ToCs2(c, ScreenHeight()));
         pp->code.assign(code.begin(), code.end());
         CopyText(pp->hwnd, pp->code);
-        pp->status = L"Código copiado. Pégalo en CS2 con \"Compartir o importar\".";
-        if (c.shape == Shape::Circle || c.shape == Shape::CrossCircle || c.rotation != 0) {
-            pp->status += L" CS2 no tiene círculo ni rotación: se exporta solo la cruz.";
+        pp->status = Tr(L"Código copiado. Pégalo en CS2 con \"Compartir o importar\".",
+                        L"Code copied. Paste it in CS2 with \"Share or import\".");
+        if (c.shape == Shape::Circle || c.shape == Shape::CrossCircle || c.shape == Shape::Image || c.rotation != 0) {
+            pp->status += Tr(L" CS2 no tiene círculo, imagen ni rotación: se exporta solo la cruz.",
+                             L" CS2 has no circle, image or rotation: only the cross is exported.");
         }
         RefreshPanels(false);
-    });
+    };
+    b.y += 44;
     b.Info([] {
-        return L"Las medidas se convierten para una pantalla de " + std::to_wstring(ScreenHeight()) +
-               L" píxeles de alto. Los estilos dinámicos y el seguimiento del retroceso de CS2 solo funcionan dentro "
-               L"del juego; aquí la mira es estática.";
+        return Tr(L"En CS2: Ajustes > Juego > Mira > \"Compartir o importar\". Las medidas se convierten para una "
+                  L"pantalla de ",
+                  L"In CS2: Settings > Game > Crosshair > \"Share or import\". Sizes are converted for a screen ") +
+               std::to_wstring(ScreenHeight()) +
+               Tr(L" píxeles de alto. Los estilos dinámicos de CS2 solo funcionan dentro del juego.",
+                  L" pixels tall. CS2 dynamic styles only work inside the game.");
     }, 64);
 }
 
@@ -739,34 +902,41 @@ void BuildMain(Panel& p) {
     Panel* pp = &p;
     Builder left{p, 24, 18, 340};
     left.Label(kAppTitle, 22, true, false, 30, 0);
-    left.Label(L"Mira superpuesta ligera. Sin anuncios ni telemetría.", 12, false, true, 18, 14);
+    left.Label(Tr(L"Mira superpuesta ligera. Gratis, sin anuncios ni telemetría.",
+                  L"Lightweight crosshair overlay. Free, no ads, no telemetry."),
+               12, false, true, 18, 14);
     left.Add(WType::Preview, 300, 10);
     left.AddAt(WType::Segmented, 24, left.y, 120, 30).options = {L"1x", L"2x", L"4x"};
     p.w.back().get = [pp] { return pp->zoom; };
     p.w.back().set = [pp](int v) { pp->zoom = v; };
     p.w.back().hint = L"ui";
-    left.AddAt(WType::Segmented, 152, left.y, 212, 30).options = {L"Negro", L"Gris", L"Claro", L"Cielo"};
+    left.AddAt(WType::Segmented, 152, left.y, 212, 30).options = {Tr(L"Negro", L"Black"), Tr(L"Gris", L"Gray"),
+                                                                    Tr(L"Claro", L"Light"), Tr(L"Cielo", L"Sky")};
     p.w.back().get = [pp] { return pp->bg; };
     p.w.back().set = [pp](int v) { pp->bg = v; };
     p.w.back().hint = L"ui";
     left.y += 42;
-    left.Toggle(L"Mostrar mira en pantalla", [] { return AppSettings().visible ? 1 : 0; },
-                [](int v) { AppSetVisible(v != 0); }, false, HotkeyText(AppSettings().toggleKey));
+    left.Toggle(Tr(L"Mostrar mira en pantalla", L"Show crosshair on screen"),
+                [] { return AppSettings().visible ? 1 : 0; }, [](int v) { AppSetVisible(v != 0); }, false,
+                HotkeyText(AppSettings().toggleKey));
     left.y += 6;
-    left.Label(L"Perfil");
+    left.Label(Tr(L"Perfil", L"Profile"));
     left.Segmented(ProfileNames(), [] { return AppSettings().active; }, [](int v) { AppSettings().active = v; },
                    true);
 
     Builder right{p, 392, 24, 404};
-    Widget& tabs = right.Segmented({L"Forma", L"Color", L"Posición", L"General", L"CS2"}, [pp] { return pp->tab; },
-                                   [pp](int v) { pp->tab = v; }, true, 34, 18);
+    Widget& tabs = right.Segmented({Tr(L"Galería", L"Gallery"), Tr(L"Forma", L"Shape"), L"Color",
+                                    Tr(L"Posición", L"Position"), Tr(L"General", L"General"),
+                                    Tr(L"Códigos", L"Codes")},
+                                   [pp] { return pp->tab; }, [pp](int v) { pp->tab = v; }, true, 34, 18);
     tabs.hint = L"ui";
     switch (p.tab) {
-        case 0: BuildShapeTab(right); break;
-        case 1: BuildColorTab(right); break;
-        case 2: BuildPositionTab(right); break;
-        case 3: BuildGeneralTab(right, p); break;
-        default: BuildCs2Tab(right, p); break;
+        case 0: BuildGalleryTab(right); break;
+        case 1: BuildShapeTab(right, p); break;
+        case 2: BuildColorTab(right); break;
+        case 3: BuildPositionTab(right); break;
+        case 4: BuildGeneralTab(right); break;
+        default: BuildShareTab(right, p); break;
     }
     p.height = kMainHeight;
 }
@@ -775,19 +945,19 @@ void BuildMini(Panel& p) {
     Builder b{p, 16, 14, kMiniWidth - 32};
     b.Label(kAppTitle, 15, true, false, 22, 10);
     b.Add(WType::Preview, 132, 10);
-    b.Toggle(L"Mostrar mira", [] { return AppSettings().visible ? 1 : 0; }, [](int v) { AppSetVisible(v != 0); }, false,
-             HotkeyText(AppSettings().toggleKey));
+    b.Toggle(Tr(L"Mostrar mira", L"Show crosshair"), [] { return AppSettings().visible ? 1 : 0; },
+             [](int v) { AppSetVisible(v != 0); }, false, HotkeyText(AppSettings().toggleKey));
     b.y += 4;
-    b.Label(L"Perfil");
+    b.Label(Tr(L"Perfil", L"Profile"));
     b.Segmented(ProfileNames(), [] { return AppSettings().active; }, [](int v) { AppSettings().active = v; }, true,
                 30, 10);
     b.Label(L"Color");
     b.Swatches(std::vector<Rgb>(std::begin(kMainSwatches), std::begin(kMainSwatches) + 8), [] { return Cur().color; },
                [](Rgb c) { Cur().color = c; });
-    b.Slider(L"Opacidad", 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
+    b.Slider(Tr(L"Opacidad", L"Opacity"), 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
              [](int v) { Cur().alpha = static_cast<int>(std::lround(v * 2.55)); }, L"%");
-    b.Button(L"Configuración avanzada", [] { UiShowSettings(); }, true, 36, 8);
-    b.Button(L"Salir", [] { AppExit(); }, false, 30, 14);
+    b.Button(Tr(L"Configuración avanzada", L"Advanced settings"), [] { UiShowSettings(); }, true, 36, 8);
+    b.Button(Tr(L"Salir", L"Exit"), [] { AppExit(); }, false, 30, 14);
     p.height = b.y;
 }
 
@@ -859,7 +1029,7 @@ void RefreshPanels(bool rebuild) {
 
 bool Interactive(WType t) {
     return t == WType::Slider || t == WType::Toggle || t == WType::Segmented || t == WType::Button ||
-           t == WType::Swatches || t == WType::Hotkey;
+           t == WType::Swatches || t == WType::Hotkey || t == WType::PresetTile;
 }
 
 int HitTest(Panel& p, float x, float y, int* part) {
@@ -925,7 +1095,7 @@ void OnMouseDown(Panel& p, float x, float y) {
             break;
         case WType::Toggle:
             w.set(w.get() ? 0 : 1);
-            if (w.text == L"Iniciar con Windows") RefreshPanels(false);
+            if (w.uiOnly) RefreshPanels(false);
             else Changed(w.structural);
             break;
         case WType::Segmented:
@@ -944,6 +1114,7 @@ void OnMouseDown(Panel& p, float x, float y) {
             Changed(false);
             break;
         case WType::Button:
+        case WType::PresetTile:
             p.pressed = i;
             SetCapture(p.hwnd);
             InvalidateRect(p.hwnd, nullptr, FALSE);
@@ -1199,6 +1370,7 @@ void UiShutdown() {
     if (gFieldBrush) DeleteObject(gFieldBrush);
     delete gFamily;
     gFamily = nullptr;
+    ImageRelease();
     gp::GdiplusShutdown(gGdiplusToken);
 }
 
