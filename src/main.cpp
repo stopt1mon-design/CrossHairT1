@@ -30,8 +30,9 @@ struct State {
     FILETIME savedTime = {};
     bool savePending = false;
     bool hotkeysSuspended = false;
-    bool aimHidden = false;  // oculta mientras se apunta con el clic derecho
+    bool aimHidden = false;  // oculta mientras se apunta
     bool aimButtonDown = false;
+    HWND aimWindow = nullptr;  // ventana delante cuando se ocultó en modo alternar
     RECT placed = {};  // dónde está ahora la mira en la pantalla
     HICON iconSmall = nullptr;
     HICON iconLarge = nullptr;
@@ -113,8 +114,10 @@ void VerifyPlacement() {
 
 // ---------- Ocultar al apuntar ----------
 
-// Solo si el usuario activa la opción: se consulta el estado del botón derecho del ratón
-// (nada más: ni teclado, ni otros botones, ni posición) para ocultar la mira al apuntar.
+// Solo si el usuario activa la opción: se consulta si está pulsado UN botón del ratón, el que
+// el usuario elige para apuntar (nada más: ni teclado, ni posición, ni el juego) para ocultar la mira.
+// Es la misma consulta pública de Windows (GetAsyncKeyState) que usa cualquier programa; no se
+// instalan ganchos de entrada, no se lee la memoria del juego y no se toca su proceso.
 void SetAimHidden(bool hidden) {
     if (g.aimHidden == hidden) return;
     g.aimHidden = hidden;
@@ -123,15 +126,35 @@ void SetAimHidden(bool hidden) {
     else UpdateOverlay();
 }
 
+int AimVirtualKey() {
+    switch (g.settings.aimButton) {
+        case 1: return VK_MBUTTON;
+        case 2: return VK_XBUTTON1;
+        case 3: return VK_XBUTTON2;
+        default:
+            // GetAsyncKeyState mira los botones físicos: con los botones intercambiados (zurdos)
+            // el clic derecho de los juegos es el botón físico izquierdo.
+            return GetSystemMetrics(SM_SWAPBUTTON) ? VK_LBUTTON : VK_RBUTTON;
+    }
+}
+
 void PollAimButton() {
-    // Con una ventana de Crosshair T1 delante, el clic derecho es para la propia app.
+    // Con una ventana de Crosshair T1 delante, los clics son para la propia app.
+    HWND front = GetForegroundWindow();
     DWORD pid = 0;
-    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-    bool down = pid != GetCurrentProcessId() && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    GetWindowThreadProcessId(front, &pid);
+    bool down = pid != GetCurrentProcessId() && (GetAsyncKeyState(AimVirtualKey()) & 0x8000) != 0;
     bool pressed = down && !g.aimButtonDown;
     g.aimButtonDown = down;
-    if (g.settings.hideOnAim == 1) SetAimHidden(down);
-    else if (pressed) SetAimHidden(!g.aimHidden);
+    if (g.settings.hideOnAim == 1) {
+        SetAimHidden(down);
+    } else if (pressed) {
+        SetAimHidden(!g.aimHidden);
+        g.aimWindow = front;
+    } else if (g.aimHidden && front != g.aimWindow) {
+        // En modo alternar, si cambias de ventana (Alt+Tab) la mira vuelve en lugar de quedarse oculta.
+        SetAimHidden(false);
+    }
 }
 
 void SyncAimTimer() {

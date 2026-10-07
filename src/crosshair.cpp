@@ -8,8 +8,12 @@
 namespace {
 
 // Distancias con signo (negativo = dentro de la figura).
-float BoxDist(float px, float py, float cx, float cy, float hx, float hy) {
-    return std::max(std::fabs(px - cx) - hx, std::fabs(py - cy) - hy);
+// "round": distancia euclídea fuera de la caja (esquinas redondeadas), para que el brillo sea un halo
+// suave y no un cuadrado. La mira en sí usa la distancia simple, que deja las esquinas nítidas.
+float BoxDist(float px, float py, float cx, float cy, float hx, float hy, bool round) {
+    float qx = std::fabs(px - cx) - hx, qy = std::fabs(py - cy) - hy;
+    if (!round || qx <= 0.0f || qy <= 0.0f) return std::max(qx, qy);
+    return std::hypot(qx, qy);
 }
 
 float Coverage(float d) { return std::clamp(0.5f - d, 0.0f, 1.0f); }
@@ -17,7 +21,7 @@ float Coverage(float d) { return std::clamp(0.5f - d, 0.0f, 1.0f); }
 bool HasCross(Shape s) { return s == Shape::Cross || s == Shape::CrossCircle; }
 bool HasCircle(Shape s) { return s == Shape::Circle || s == Shape::CrossCircle; }
 
-float ShapeDist(const Crosshair& c, float px, float py, float cosA, float sinA) {
+float ShapeDist(const Crosshair& c, float px, float py, float cosA, float sinA, bool round = false) {
     float x = px * cosA + py * sinA;
     float y = -px * sinA + py * cosA;
     float d = 1e9f;
@@ -25,10 +29,10 @@ float ShapeDist(const Crosshair& c, float px, float py, float cosA, float sinA) 
     if (HasCross(c.shape)) {
         float hl = c.length * 0.5f;
         float mid = c.gap + hl;
-        d = std::min(d, BoxDist(x, y, -mid, 0, hl, ht));
-        d = std::min(d, BoxDist(x, y, mid, 0, hl, ht));
-        d = std::min(d, BoxDist(x, y, 0, mid, ht, hl));
-        if (!c.tStyle) d = std::min(d, BoxDist(x, y, 0, -mid, ht, hl));
+        d = std::min(d, BoxDist(x, y, -mid, 0, hl, ht, round));
+        d = std::min(d, BoxDist(x, y, mid, 0, hl, ht, round));
+        d = std::min(d, BoxDist(x, y, 0, mid, ht, hl, round));
+        if (!c.tStyle) d = std::min(d, BoxDist(x, y, 0, -mid, ht, hl, round));
     }
     if (HasCircle(c.shape)) {
         d = std::min(d, std::fabs(std::hypot(x, y) - c.radius) - ht);
@@ -36,7 +40,7 @@ float ShapeDist(const Crosshair& c, float px, float py, float cosA, float sinA) 
     if (c.shape == Shape::Dot) {
         d = std::min(d, std::hypot(x, y) - c.dotSize * 0.5f);
     } else if (c.centerDot) {
-        d = std::min(d, BoxDist(x, y, 0, 0, ht, ht));
+        d = std::min(d, BoxDist(x, y, 0, 0, ht, ht, round));
     }
     return d;
 }
@@ -60,6 +64,10 @@ void RenderCrosshair(const Crosshair& c, Canvas& out) {
     if (c.shape == Shape::Dot) extent = std::max(extent, c.dotSize * 0.5f);
     else if (c.centerDot) extent = std::max(extent, ht * 1.5f);
     if (c.outline) extent += c.outlineThickness;
+    float edge = c.outline ? static_cast<float>(c.outlineThickness) : 0.0f;  // borde exterior de la mira
+    float glowSize = static_cast<float>(std::clamp(c.glowSize, 2, 30));
+    float glowStrength = std::clamp(c.glowStrength, 10, 100) / 100.0f;
+    if (c.glow) extent += glowSize * 1.25f;
 
     out.half = static_cast<int>(std::ceil(extent)) + 2;
     out.side = out.half * 2 + 1;
@@ -84,10 +92,21 @@ void RenderCrosshair(const Crosshair& c, Canvas& out) {
             float af = Coverage(d);
             float ao = c.outline ? Coverage(d - c.outlineThickness) : 0.0f;
             float a = af + ao * (1.0f - af);
-            if (a <= 0.0f) continue;
             float r = fr * af + orr * ao * (1.0f - af);
             float g = fg * af + og * ao * (1.0f - af);
             float b = fb * af + ob * ao * (1.0f - af);
+            if (c.glow) {
+                // Halo detrás de la mira que se apaga con la distancia (curva gaussiana).
+                float gd = d > edge ? ShapeDist(c, x + 0.5f - out.center, y + 0.5f - out.center, cosA, sinA, true) : d;
+                float t = std::max(gd - edge, 0.0f) / glowSize;
+                float ga = t < 1.25f ? glowStrength * std::exp(-3.0f * t * t) : 0.0f;
+                float under = ga * (1.0f - a);
+                a += under;
+                r += fr * under;
+                g += fg * under;
+                b += fb * under;
+            }
+            if (a <= 0.0f) continue;
             out.px[static_cast<size_t>(y) * out.side + x] = (to8(a) << 24) | (to8(r) << 16) | (to8(g) << 8) | to8(b);
         }
     }
@@ -98,8 +117,18 @@ void RenderCrosshair(const Crosshair& c, Canvas& out) {
 namespace {
 
 const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+// Versión 1: 19 bytes. Versión 2: añade el brillo (2 bytes más). Sin brillo se sigue
+// escribiendo la versión 1 para que versiones anteriores de la app lean el código.
 const uint8_t kT1Version = 1;
 const size_t kT1Bytes = 19;
+const uint8_t kT1VersionGlow = 2;
+const size_t kT1BytesGlow = 21;
+
+unsigned T1Sum(const uint8_t* b, size_t n) {
+    unsigned sum = 0;
+    for (size_t i = 0; i + 2 < n; ++i) sum = (sum * 31 + b[i]) & 0xFFFF;
+    return sum;
+}
 
 uint8_t U8(int v, int lo, int hi) { return static_cast<uint8_t>(std::clamp(v, lo, hi) - lo); }
 
@@ -107,8 +136,8 @@ uint8_t U8(int v, int lo, int hi) { return static_cast<uint8_t>(std::clamp(v, lo
 
 std::string EncodeT1Code(const Crosshair& c) {
     Shape shape = c.shape == Shape::Image ? Shape::Cross : c.shape;
-    uint8_t b[kT1Bytes] = {
-        kT1Version,
+    uint8_t b[kT1BytesGlow] = {
+        c.glow ? kT1VersionGlow : kT1Version,
         static_cast<uint8_t>(shape),
         U8(c.length, 0, 200),
         U8(c.thickness, 1, 50),
@@ -121,18 +150,23 @@ std::string EncodeT1Code(const Crosshair& c) {
         U8(c.alpha, 0, 255),
         U8(c.outlineThickness, 1, 10),
         c.outlineColor.r, c.outlineColor.g, c.outlineColor.b,
-        0, 0,
+        0, 0, 0, 0,
     };
-    unsigned sum = 0;
-    for (size_t i = 0; i + 2 < kT1Bytes; ++i) sum = (sum * 31 + b[i]) & 0xFFFF;
-    b[kT1Bytes - 2] = static_cast<uint8_t>(sum >> 8);
-    b[kT1Bytes - 1] = static_cast<uint8_t>(sum);
+    size_t n = kT1Bytes;
+    if (c.glow) {
+        n = kT1BytesGlow;
+        b[17] = U8(c.glowSize, 2, 30);
+        b[18] = U8(c.glowStrength, 10, 100);
+    }
+    unsigned sum = T1Sum(b, n);
+    b[n - 2] = static_cast<uint8_t>(sum >> 8);
+    b[n - 1] = static_cast<uint8_t>(sum);
 
     std::string out = "T1-";
     uint32_t acc = 0;
     int bits = 0;
-    for (uint8_t v : b) {
-        acc = (acc << 8) | v;
+    for (size_t i = 0; i < n; ++i) {
+        acc = (acc << 8) | b[i];
         bits += 8;
         while (bits >= 6) {
             bits -= 6;
@@ -162,10 +196,12 @@ bool DecodeT1Code(const std::string& input, const Crosshair& base, Crosshair& ou
             b.push_back(static_cast<uint8_t>(acc >> bits));
         }
     }
-    if (b.size() != kT1Bytes || b[0] != kT1Version || b[1] > static_cast<uint8_t>(Shape::CrossCircle)) return false;
-    unsigned sum = 0;
-    for (size_t i = 0; i + 2 < kT1Bytes; ++i) sum = (sum * 31 + b[i]) & 0xFFFF;
-    if (b[kT1Bytes - 2] != static_cast<uint8_t>(sum >> 8) || b[kT1Bytes - 1] != static_cast<uint8_t>(sum)) return false;
+    bool glow = b.size() == kT1BytesGlow && b[0] == kT1VersionGlow;
+    bool plain = b.size() == kT1Bytes && b[0] == kT1Version;
+    if ((!glow && !plain) || b[1] > static_cast<uint8_t>(Shape::CrossCircle)) return false;
+    size_t n = b.size();
+    unsigned sum = T1Sum(b.data(), n);
+    if (b[n - 2] != static_cast<uint8_t>(sum >> 8) || b[n - 1] != static_cast<uint8_t>(sum)) return false;
 
     Crosshair c = base;
     c.shape = static_cast<Shape>(b[1]);
@@ -182,6 +218,11 @@ bool DecodeT1Code(const std::string& input, const Crosshair& base, Crosshair& ou
     c.alpha = b[12];
     c.outlineThickness = std::min(b[13] + 1, 10);
     c.outlineColor = Rgb{b[14], b[15], b[16]};
+    c.glow = glow;
+    if (glow) {
+        c.glowSize = std::min(b[17] + 2, 30);
+        c.glowStrength = std::min(b[18] + 10, 100);
+    }
     out = c;
     return true;
 }

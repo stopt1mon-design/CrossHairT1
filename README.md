@@ -17,9 +17,10 @@ Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin t
 - **Galería de 12 miras listas**, dibujadas de verdad en cada ficha: un clic y ya la tienes en el perfil.
 - **Tu propia imagen como mira**: elige un PNG con fondo transparente y ajusta su escala y opacidad.
 - **Fondo de la ventana a tu gusto**: liso, la mira roja de Crosshair T1 o tu propia imagen (PNG, JPG…), con un control para oscurecerla. Solo cambia la ventana de configuración, nunca la mira.
-- **Ocultar la mira al apuntar**: opcional, mientras mantienes el clic derecho o alternando con cada clic.
+- **Brillo (bloom)**: opcional, un halo suave del color de la mira con tamaño e intensidad a tu gusto.
+- **Ocultar la mira al apuntar**: opcional, en cualquier juego, mientras mantienes el botón de apuntar o alternando con cada pulsación. Eliges el botón del ratón (derecho, central o laterales) y respeta los botones intercambiados para zurdos.
 - **Extras**: formas de punto, círculo y cruz con círculo, rotación (cruz en X), color del contorno, desplazamiento y elección de monitor.
-- **Comparte tu mira con un código T1** (`T1-…`): guarda el diseño completo, círculo y rotación incluidos.
+- **Comparte tu mira con un código T1** (`T1-…`): guarda el diseño completo, círculo, rotación y brillo incluidos.
 - **Importar y exportar códigos de CS2** (`CSGO-xxxxx-…`): pega el código de tu mira de CS2 y se convierte a tu resolución, o copia el de tu mira para usarlo en el juego.
 - **En español e inglés**: elige el idioma o deja que siga el de Windows.
 - **5 perfiles**, como en el software de un ratón, con atajo opcional para pasar de uno a otro.
@@ -90,7 +91,7 @@ Descárgalo solo desde [Releases](https://github.com/stopt1mon-design/CrossHairT
 
 ## Anti-cheat
 
-Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. Solo si activas *Ocultar la mira al apuntar* consulta si el botón derecho del ratón está pulsado, y nada más. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
+Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. Solo si activas *Ocultar la mira al apuntar* consulta si el botón del ratón que elegiste para apuntar está pulsado, y nada más. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
 
 ## Licencia
 
