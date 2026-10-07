@@ -32,6 +32,7 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Valor del registro `CrosshairT1` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Solo si activas *Iniciar con Windows*; se borra al desactivarlo |
 | Portapapeles | — | Solo al pulsar *Pegar* o *Copiar* un código de mira de CS2 |
 | Imagen PNG propia | Archivo que eliges en tu disco (`GetOpenFileNameW`, `comdlg32`) | Solo con la forma *Imagen*: se lee con GDI+ para dibujarla como mira y su ruta se guarda en `crosshair.ini`. No se copia ni se sube a ningún sitio |
+| Imagen de fondo propia | Archivo que eliges en tu disco (`GetOpenFileNameW`) o la ruta `fondo_imagen` de `crosshair.ini` | Solo si eliges el fondo *Imagen* en la ventana de configuración: se abre con GDI+, se ajusta al tamaño de la ventana y se cierra. Se guardan en `crosshair.ini` las claves `fondo` (liso, mira o imagen), `fondo_imagen` y `fondo_oscurecer`. No se copia ni se sube a ningún sitio |
 | Atajos globales | `RegisterHotKey` | Mostrar u ocultar la mira y cambiar de perfil |
 | Icono en la bandeja | `Shell_NotifyIcon` | Abrir la configuración |
 
@@ -65,6 +66,8 @@ whether the right mouse button is held, and nothing else. No keyboard or mouse h
 It only writes `crosshair.ini` next to the executable, and an optional `HKCU\...\Run` value when the user enables
 "Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code. With the
 "Image" shape it reads a local PNG file the user picks through the standard Open dialog (`GetOpenFileNameW`).
+Likewise, if the user picks an "Image" background for the settings window, it reads that local image (chosen in the
+same dialog or stored as `fondo_imagen` in `crosshair.ini`), scales it to the window and closes it.
 
 Every released binary is built by GitHub Actions from this public repository (MIT license) and carries a signed build
 provenance attestation: `gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1`.
