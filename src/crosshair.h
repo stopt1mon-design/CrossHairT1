@@ -30,6 +30,10 @@ struct Crosshair {
     bool outline = true;
     int outlineThickness = 1;
     Rgb outlineColor{0, 0, 0};
+    // Brillo (bloom): un halo suave del mismo color alrededor de la mira. Solo es dibujo.
+    bool glow = false;
+    int glowSize = 6;       // px que se extiende el halo (2-30)
+    int glowStrength = 60;  // % de intensidad (10-100)
     // Forma "imagen": un PNG propio. RenderCrosshair no lo carga (lo hace la parte de Windows)
     // y, si no hay imagen, dibuja un punto.
     std::wstring imagePath;

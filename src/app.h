@@ -35,7 +35,8 @@ struct Settings {
     int offsetY = 0;
     Hotkey toggleKey{0, VK_F8};
     Hotkey nextProfileKey{};
-    int hideOnAim = 0;  // 0 no; 1 mientras se mantiene el clic derecho; 2 cada clic derecho alterna
+    int hideOnAim = 0;  // 0 no; 1 mientras se mantiene el botón de apuntar; 2 cada pulsación alterna
+    int aimButton = 0;  // botón del ratón para apuntar: 0 derecho, 1 central, 2 lateral atrás, 3 lateral adelante
     int language = 0;   // 0 automático (el de Windows), 1 español, 2 inglés
     int background = 1;       // fondo de la ventana de configuración: 0 liso, 1 mira T1, 2 imagen propia
     std::wstring backgroundPath;

@@ -807,6 +807,21 @@ void BuildColorTab(Builder& b) {
     b.Slider(Tr(L"Opacidad", L"Opacity"), 0, 100, [] { return static_cast<int>(std::lround(Cur().alpha / 2.55)); },
              [](int v) { Cur().alpha = static_cast<int>(std::lround(v * 2.55)); }, L"%");
     b.Divider();
+    if (Cur().shape != Shape::Image) {
+        b.Toggle(Tr(L"Brillo (bloom)", L"Glow (bloom)"), [] { return Cur().glow ? 1 : 0; },
+                 [](int v) { Cur().glow = v != 0; }, true);
+        if (Cur().glow) {
+            b.Slider(Tr(L"Tamaño del brillo", L"Glow size"), 2, 30, [] { return Cur().glowSize; },
+                     [](int v) { Cur().glowSize = v; });
+            b.Slider(Tr(L"Intensidad del brillo", L"Glow intensity"), 10, 100, [] { return Cur().glowStrength; },
+                     [](int v) { Cur().glowStrength = v; }, L"%");
+        }
+        b.Info([] {
+            return std::wstring(Tr(L"Un halo suave del mismo color que hace la mira más visible en fondos claros.",
+                                   L"A soft halo in the same color that makes the crosshair easier to see."));
+        }, 18, 6);
+        b.Divider();
+    }
     b.Label(Tr(L"Color del contorno", L"Outline color"));
     b.Swatches(std::vector<Rgb>(std::begin(kOutlineSwatches), std::end(kOutlineSwatches)),
                [] { return Cur().outlineColor; }, [](Rgb c) { Cur().outlineColor = c; });
@@ -931,16 +946,24 @@ void BuildGeneralTab(Builder& b) {
                                L"Click and press the combination. Esc cancels and Backspace clears it."));
     }, 18, 6);
     b.Divider();
-    b.Label(Tr(L"Ocultar la mira al apuntar (clic derecho)", L"Hide the crosshair when aiming (right click)"));
+    b.Label(Tr(L"Ocultar la mira al apuntar", L"Hide the crosshair when aiming"));
     b.Segmented({Tr(L"No", L"Off"), Tr(L"Al mantener", L"While held"), Tr(L"Alternar", L"Toggle")},
-                [] { return AppSettings().hideOnAim; }, [](int v) { AppSettings().hideOnAim = v; }, false, 32, 6);
+                [] { return AppSettings().hideOnAim; }, [](int v) { AppSettings().hideOnAim = v; }, true, 32, 6);
+    if (AppSettings().hideOnAim != 0) {
+        b.Label(Tr(L"Botón con el que apuntas", L"Button you aim with"));
+        b.Segmented({Tr(L"Derecho", L"Right"), Tr(L"Central", L"Middle"), Tr(L"Lateral 1", L"Side 1"),
+                     Tr(L"Lateral 2", L"Side 2")},
+                    [] { return AppSettings().aimButton; }, [](int v) { AppSettings().aimButton = v; }, false, 32, 6);
+    }
     b.Info([] {
         return std::wstring(Tr(
-            L"Útil con miras de francotirador o al apuntar con la mira del arma. Solo se consulta si el botón "
-            L"derecho está pulsado, nunca el teclado.",
-            L"Handy with scopes or when aiming down sights. It only checks whether the right mouse button is "
-            L"pressed, never the keyboard."));
-    }, 34, 6);
+            L"Funciona igual en cualquier juego: solo se consulta si ese botón del ratón está pulsado, como hace "
+            L"Windows con cualquier programa. Nunca el teclado, nunca el juego. \"Al mantener\" sirve para "
+            L"apuntar manteniendo el botón; \"Alternar\" si en tu juego cada clic entra o sale de la mira.",
+            L"Works the same in any game: it only checks whether that mouse button is pressed, like Windows does "
+            L"for any program. Never the keyboard, never the game. \"While held\" is for hold-to-aim; "
+            L"\"Toggle\" if each click enters or leaves aim in your game."));
+    }, 64, 6);
     b.Divider();
     b.Label(Tr(L"Idioma", L"Language"));
     b.Segmented({Tr(L"Automático", L"Automatic"), L"Español", L"English"}, [] { return AppSettings().language; },

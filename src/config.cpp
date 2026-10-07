@@ -44,6 +44,8 @@ std::vector<Preset> BuildPresets() {
     Crosshair neon = Make(Shape::Cross, {255, 20, 147}, 5, 1, 2);
     neon.centerDot = true;
     neon.outline = false;
+    neon.glow = true;
+    neon.glowSize = 5;
     list.push_back({L"Neón rosa", L"Neon pink", neon});
     Crosshair sniper = Make(Shape::Cross, {255, 255, 255}, 22, 1, 0);
     list.push_back({L"Francotirador", L"Sniper", sniper});
@@ -183,6 +185,7 @@ bool ParseHotkey(const std::wstring& text, Hotkey* out) {
 std::wstring HotkeyIni(const Hotkey& k) { return k.vk ? HotkeyText(k) : L"ninguna"; }
 
 const wchar_t* const kHideOnAimKeys[] = {L"no", L"mantener", L"alternar"};
+const wchar_t* const kAimButtonKeys[] = {L"derecho", L"central", L"lateral1", L"lateral2"};
 const wchar_t* const kLanguageKeys[] = {L"auto", L"es", L"en"};
 const wchar_t* const kBackgroundKeys[] = {L"liso", L"mira", L"imagen"};
 
@@ -276,6 +279,7 @@ bool LoadSettings(Settings& s) {
     if (ParseHotkey(g.Str(L"tecla_mostrar", L"F8"), &k)) s.toggleKey = k;
     if (ParseHotkey(g.Str(L"tecla_perfil", L"ninguna"), &k)) s.nextProfileKey = k;
     s.hideOnAim = KeyIndex(Lower(g.Str(L"ocultar_al_apuntar", L"no")), kHideOnAimKeys, 3, 0);
+    s.aimButton = KeyIndex(Lower(g.Str(L"boton_apuntar", L"derecho")), kAimButtonKeys, 4, 0);
     s.language = KeyIndex(Lower(g.Str(L"idioma", L"auto")), kLanguageKeys, 3, 0);
     s.background = KeyIndex(Lower(g.Str(L"fondo", L"mira")), kBackgroundKeys, 3, 1);
     s.backgroundPath = g.Str(L"fondo_imagen", L"");
@@ -299,6 +303,9 @@ bool LoadSettings(Settings& s) {
         c.outline = r.Bool(L"contorno", d.outline);
         c.outlineThickness = r.Int(L"grosor_contorno", d.outlineThickness, 1, 10);
         c.outlineColor = r.Color(L"color_contorno", d.outlineColor);
+        c.glow = r.Bool(L"brillo", d.glow);
+        c.glowSize = r.Int(L"brillo_tamano", d.glowSize, 2, 30);
+        c.glowStrength = r.Int(L"brillo_intensidad", d.glowStrength, 10, 100);
         c.imagePath = r.Str(L"imagen", d.imagePath);
         c.imageScale = r.Int(L"escala_imagen", d.imageScale, 10, 400);
         c.cs2Style = r.Int(L"cs2_estilo", d.cs2Style, 0, 7);
@@ -323,8 +330,10 @@ void SaveSettings(const Settings& s) {
     t += L"; Ejemplos: F8, Ctrl+F8, Alt+Shift+H, ninguna\r\n";
     t += L"tecla_mostrar=" + HotkeyIni(s.toggleKey) + L"\r\n";
     t += L"tecla_perfil=" + HotkeyIni(s.nextProfileKey) + L"\r\n";
-    t += L"; Ocultar la mira con el clic derecho (al apuntar): no, mantener o alternar\r\n";
+    t += L"; Ocultar la mira al apuntar: no, mantener o alternar\r\n";
     t += L"ocultar_al_apuntar=" + std::wstring(kHideOnAimKeys[std::clamp(s.hideOnAim, 0, 2)]) + L"\r\n";
+    t += L"; Botón del ratón con el que apuntas: derecho, central, lateral1 (atrás) o lateral2 (adelante)\r\n";
+    t += L"boton_apuntar=" + std::wstring(kAimButtonKeys[std::clamp(s.aimButton, 0, 3)]) + L"\r\n";
     t += L"; Idioma de la interfaz: auto (el de Windows), es o en\r\n";
     t += L"idioma=" + std::wstring(kLanguageKeys[std::clamp(s.language, 0, 2)]) + L"\r\n";
     t += L"; Fondo de la ventana de configuración: liso, mira o imagen (ruta en fondo_imagen)\r\n";
@@ -350,6 +359,9 @@ void SaveSettings(const Settings& s) {
         t += L"contorno=" + yes(c.outline) + L"\r\n";
         t += L"grosor_contorno=" + num(c.outlineThickness) + L"\r\n";
         t += L"color_contorno=" + ColorHex(c.outlineColor) + L"\r\n";
+        t += L"brillo=" + yes(c.glow) + L"\r\n";
+        t += L"brillo_tamano=" + num(c.glowSize) + L"\r\n";
+        t += L"brillo_intensidad=" + num(c.glowStrength) + L"\r\n";
         t += L"; imagen: ruta de un PNG (con forma=imagen); escala_imagen en %\r\n";
         t += L"imagen=" + c.imagePath + L"\r\n";
         t += L"escala_imagen=" + num(c.imageScale) + L"\r\n";

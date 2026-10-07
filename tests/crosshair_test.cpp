@@ -106,6 +106,34 @@ int main() {
     broken[5] = broken[5] == 'A' ? 'B' : 'A';
     Check(!DecodeT1Code(broken, Crosshair{}, t1back), "T1 rechazar cambio", broken.c_str());
     Check(!DecodeT1Code("CSGO-WsnnD-eHaMw-QNDf9-oxuDh-ydOUD", Crosshair{}, t1back), "T1 rechazar CS2", "-");
+    Check(t1code.size() == 29 && !t1back.glow, "T1 sin brillo sigue en version 1", t1code.c_str());
+
+    // Brillo (bloom): viaja en el código T1 y dibuja un halo del color de la mira.
+    Crosshair glow = t1;
+    glow.glow = true;
+    glow.glowSize = 9;
+    glow.glowStrength = 70;
+    std::string glowCode = EncodeT1Code(glow);
+    Crosshair glowBack;
+    Check(DecodeT1Code(glowCode, Crosshair{}, glowBack) && glowBack.glow && glowBack.glowSize == 9 &&
+              glowBack.glowStrength == 70 && glowBack.color == glow.color,
+          "T1 brillo ida y vuelta", glowCode.c_str());
+    std::string glowBroken = glowCode;
+    glowBroken[7] = glowBroken[7] == 'A' ? 'B' : 'A';
+    Check(!DecodeT1Code(glowBroken, Crosshair{}, glowBack), "T1 brillo rechazar cambio", glowBroken.c_str());
+    Crosshair dotGlow;
+    dotGlow.shape = Shape::Dot;
+    dotGlow.outline = false;
+    dotGlow.color = Rgb{255, 0, 0};
+    Canvas plainCanvas, glowCanvas;
+    RenderCrosshair(dotGlow, plainCanvas);
+    dotGlow.glow = true;
+    RenderCrosshair(dotGlow, glowCanvas);
+    Check(glowCanvas.side > plainCanvas.side, "brillo agranda el lienzo", "-");
+    // Un píxel justo fuera del punto: transparente sin brillo, rojizo y semitransparente con brillo.
+    uint32_t halo = glowCanvas.px[static_cast<size_t>(glowCanvas.half) * glowCanvas.side + glowCanvas.half + 4];
+    uint32_t haloA = halo >> 24, haloR = (halo >> 16) & 255, haloG = (halo >> 8) & 255;
+    Check(haloA > 0 && haloA < 255 && haloR == haloA && haloG == 0, "brillo halo del color", "-");
 
     // El dibujo queda centrado y simétrico.
     Canvas canvas;
