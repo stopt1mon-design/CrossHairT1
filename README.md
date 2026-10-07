@@ -41,6 +41,12 @@ Todo se guarda solo en `crosshair.ini`, junto al `.exe`. Ese archivo también se
 
 En CS2 abre *Ajustes > Juego > Mira*, pulsa *Compartir o importar* y copia el código. En Crosshair T1 ve a la pestaña **Códigos** y pulsa *Pegar e importar* (sirve igual para códigos `T1-…`). Las medidas de CS2 dependen de la resolución, así que se convierten a píxeles con la altura de tu pantalla. Los estilos dinámicos y el seguimiento del retroceso solo existen dentro del juego: aquí la mira es estática. El círculo y la rotación no existen en CS2 y no se exportan.
 
+## Términos y privacidad
+
+La primera vez que se abre, la app muestra los [términos de uso](docs/legal/TERMINOS.md) y la [política de privacidad](docs/legal/PRIVACIDAD.md) (en inglés: [terms](docs/legal/TERMS.md), [privacy](docs/legal/PRIVACY.md)) y no hace nada hasta que se aceptan. Resumen: es gratis, no recopila ningún dato y nunca se conecta a internet. Se pueden volver a leer desde el icono de la bandeja.
+
+Algunos juegos, ligas y torneos prohíben cualquier mira externa: revisa sus normas antes de usarla en competitivo.
+
 ## Compilar
 
 Solo necesitas un compilador de C++17 para Windows.

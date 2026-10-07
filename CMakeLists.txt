@@ -4,7 +4,7 @@ project(CrosshairT1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(CrosshairT1 WIN32 src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/crosshair.cpp
+add_executable(CrosshairT1 WIN32 src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/consent.cpp src/crosshair.cpp
   res/app.rc)
 target_compile_definitions(CrosshairT1 PRIVATE UNICODE _UNICODE NOMINMAX)
 # Solo bibliotecas que ya vienen con Windows.

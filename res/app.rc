@@ -1,8 +1,15 @@
 // Recursos del ejecutable: icono, manifiesto y datos de versión.
 #include <windows.h>
+#include "../src/resource.h"
 
 1 ICON "icon.ico"
 1 RT_MANIFEST "app.manifest"
+
+// Términos de uso y privacidad: los mismos archivos de docs/legal que se publican en el repositorio.
+IDR_TERMS_ES RCDATA "../docs/legal/TERMINOS.md"
+IDR_TERMS_EN RCDATA "../docs/legal/TERMS.md"
+IDR_PRIVACY_ES RCDATA "../docs/legal/PRIVACIDAD.md"
+IDR_PRIVACY_EN RCDATA "../docs/legal/PRIVACY.md"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 1,0,0,0

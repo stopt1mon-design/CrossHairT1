@@ -280,6 +280,7 @@ bool LoadSettings(Settings& s) {
     s.background = KeyIndex(Lower(g.Str(L"fondo", L"mira")), kBackgroundKeys, 3, 1);
     s.backgroundPath = g.Str(L"fondo_imagen", L"");
     s.backgroundDim = g.Int(L"fondo_oscurecer", 60, 20, 90);
+    s.termsAccepted = g.Int(L"terminos_aceptados", 0, 0, 1000);
 
     for (int i = 0; i < kProfileCount; ++i) {
         Reader r{path, L"perfil" + std::to_wstring(i + 1)};
@@ -332,6 +333,8 @@ void SaveSettings(const Settings& s) {
     t += L"fondo_imagen=" + s.backgroundPath + L"\r\n";
     t += L"; Oscurecer el fondo, en % (20 a 90)\r\n";
     t += L"fondo_oscurecer=" + num(s.backgroundDim) + L"\r\n";
+    t += L"; Versión de los términos de uso y la privacidad que se aceptó (docs/legal)\r\n";
+    t += L"terminos_aceptados=" + num(s.termsAccepted) + L"\r\n";
     for (int i = 0; i < kProfileCount; ++i) {
         const Crosshair& c = s.profiles[i];
         t += L"\r\n[perfil" + num(i + 1) + L"]\r\n";
