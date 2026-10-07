@@ -16,6 +16,7 @@ Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin t
 - **Opciones de la mira de CS2**: largo, grosor, separación (también negativa), contorno y su grosor, punto central, estilo T, color con los colores de CS2 o RGB libre, y opacidad.
 - **Galería de 12 miras listas**, dibujadas de verdad en cada ficha: un clic y ya la tienes en el perfil.
 - **Tu propia imagen como mira**: elige un PNG con fondo transparente y ajusta su escala y opacidad.
+- **Fondo de la ventana a tu gusto**: liso, la mira roja de Crosshair T1 o tu propia imagen (PNG, JPG…), con un control para oscurecerla. Solo cambia la ventana de configuración, nunca la mira.
 - **Ocultar la mira al apuntar**: opcional, mientras mantienes el clic derecho o alternando con cada clic.
 - **Extras**: formas de punto, círculo y cruz con círculo, rotación (cruz en X), color del contorno, desplazamiento y elección de monitor.
 - **Comparte tu mira con un código T1** (`T1-…`): guarda el diseño completo, círculo y rotación incluidos.

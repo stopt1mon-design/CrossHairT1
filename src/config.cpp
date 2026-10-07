@@ -184,6 +184,7 @@ std::wstring HotkeyIni(const Hotkey& k) { return k.vk ? HotkeyText(k) : L"ningun
 
 const wchar_t* const kHideOnAimKeys[] = {L"no", L"mantener", L"alternar"};
 const wchar_t* const kLanguageKeys[] = {L"auto", L"es", L"en"};
+const wchar_t* const kBackgroundKeys[] = {L"liso", L"mira", L"imagen"};
 
 int KeyIndex(const std::wstring& v, const wchar_t* const* keys, int n, int def) {
     for (int i = 0; i < n; ++i) {
@@ -276,6 +277,9 @@ bool LoadSettings(Settings& s) {
     if (ParseHotkey(g.Str(L"tecla_perfil", L"ninguna"), &k)) s.nextProfileKey = k;
     s.hideOnAim = KeyIndex(Lower(g.Str(L"ocultar_al_apuntar", L"no")), kHideOnAimKeys, 3, 0);
     s.language = KeyIndex(Lower(g.Str(L"idioma", L"auto")), kLanguageKeys, 3, 0);
+    s.background = KeyIndex(Lower(g.Str(L"fondo", L"mira")), kBackgroundKeys, 3, 1);
+    s.backgroundPath = g.Str(L"fondo_imagen", L"");
+    s.backgroundDim = g.Int(L"fondo_oscurecer", 60, 20, 90);
 
     for (int i = 0; i < kProfileCount; ++i) {
         Reader r{path, L"perfil" + std::to_wstring(i + 1)};
@@ -323,6 +327,11 @@ void SaveSettings(const Settings& s) {
     t += L"ocultar_al_apuntar=" + std::wstring(kHideOnAimKeys[std::clamp(s.hideOnAim, 0, 2)]) + L"\r\n";
     t += L"; Idioma de la interfaz: auto (el de Windows), es o en\r\n";
     t += L"idioma=" + std::wstring(kLanguageKeys[std::clamp(s.language, 0, 2)]) + L"\r\n";
+    t += L"; Fondo de la ventana de configuración: liso, mira o imagen (ruta en fondo_imagen)\r\n";
+    t += L"fondo=" + std::wstring(kBackgroundKeys[std::clamp(s.background, 0, 2)]) + L"\r\n";
+    t += L"fondo_imagen=" + s.backgroundPath + L"\r\n";
+    t += L"; Oscurecer el fondo, en % (20 a 90)\r\n";
+    t += L"fondo_oscurecer=" + num(s.backgroundDim) + L"\r\n";
     for (int i = 0; i < kProfileCount; ++i) {
         const Crosshair& c = s.profiles[i];
         t += L"\r\n[perfil" + num(i + 1) + L"]\r\n";
