@@ -19,7 +19,7 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Inyectar código o DLL en juegos | No usa `CreateRemoteThread`, `SetWindowsHookEx` ni `LoadLibrary` sobre otros procesos |
 | Instalar drivers o servicios | No hay ningún `.sys` ni llamadas al administrador de servicios |
 | Capturar ni analizar la pantalla | No lee píxeles de la pantalla ni de otras ventanas |
-| Registrar el teclado o el ratón | No usa ganchos de teclado ni de ratón; solo `RegisterHotKey` para sus propios atajos. Única excepción: si activas *Ocultar la mira al apuntar* (desactivada por defecto), consulta cada 10 ms con `GetAsyncKeyState(VK_RBUTTON)` si el botón derecho del ratón está pulsado, y nada más. No guarda ni envía esa información |
+| Registrar el teclado o el ratón | No usa ganchos de teclado ni de ratón; solo `RegisterHotKey` para sus propios atajos. Única excepción: si activas *Ocultar la mira al apuntar* (desactivada por defecto), consulta cada 10 ms con `GetAsyncKeyState` si está pulsado el botón del ratón que hayas elegido para apuntar (derecho, central, lateral 1 o lateral 2; clave `boton_apuntar` de `crosshair.ini`), y nada más: nunca lee el teclado, ni la posición del ratón, ni nada del juego. No guarda ni envía esa información |
 | Mover el ratón, disparar o apuntar | No usa `SendInput` ni `mouse_event` |
 | Conectarse a internet | No usa sockets, WinHTTP ni WinINet. No hay telemetría, anuncios ni actualizaciones automáticas |
 | Pedir permisos de administrador | El manifiesto pide `asInvoker`: se ejecuta con los permisos normales del usuario |
@@ -60,8 +60,9 @@ Crosshair T1 is an **external overlay**: a transparent, topmost, click-through w
 WS_EX_TRANSPARENT`) that draws a static crosshair. It does **not** read or write other processes' memory, inject code
 or DLLs, install drivers or services, capture the screen, hook the keyboard or mouse, send input, or access the
 network. It runs without administrator rights (`asInvoker`). The only input it reads is optional: when the user
-enables "Hide crosshair while aiming" (off by default), it polls `GetAsyncKeyState(VK_RBUTTON)` every 10 ms to know
-whether the right mouse button is held, and nothing else. No keyboard or mouse hooks are used.
+enables "Hide crosshair while aiming" (off by default), it polls `GetAsyncKeyState` every 10 ms for the single mouse
+button the user picked as the aim button (right, middle, side 1 or side 2), and nothing else. It never reads the
+keyboard or the cursor position, uses no keyboard or mouse hooks and never touches the game.
 
 It only writes `crosshair.ini` next to the executable, and an optional `HKCU\...\Run` value when the user enables
 "Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code. With the
