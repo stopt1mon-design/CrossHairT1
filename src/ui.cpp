@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <memory>
 namespace Gdiplus {
 using std::max;
 using std::min;
@@ -395,7 +396,7 @@ void PaintWidget(gp::Graphics& g, const Panel& p, const Widget& w, int index) {
                 } else if (hot && p.hotPart == i) {
                     FillRound(g, cell, 6 * s, kFieldHot);
                 }
-                Txt(g, w.options[i], cell, 12.5f * s, i == sel, i == sel ? kText : kMuted,
+                Txt(g, w.options[i], cell, w.size * s, i == sel, i == sel ? kText : kMuted,
                          gp::StringAlignmentCenter);
             }
             break;
@@ -462,6 +463,101 @@ void PaintWidget(gp::Graphics& g, const Panel& p, const Widget& w, int index) {
     }
 }
 
+// ---------- Fondo de la ventana de configuración ----------
+
+// Fondo ya escalado al tamaño de la ventana: se rehace solo si cambia el modo, la imagen o el tamaño.
+// No se guarda la imagen original, así no se queda abierta ni ocupa memoria de más.
+struct Backdrop {
+    int mode = -1, w = 0, h = 0;
+    std::wstring path;
+    FILETIME time = {};
+    bool failed = false;
+    std::unique_ptr<gp::Bitmap> bmp;
+} gBackdrop;
+
+FILETIME FileTime(const std::wstring& path) {
+    WIN32_FILE_ATTRIBUTE_DATA data = {};
+    if (path.empty() || !GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) return {};
+    return data.ftLastWriteTime;
+}
+
+// Mira roja gigante con brillo, dibujada con código: no añade ningún archivo al programa.
+void DrawBackdropArt(gp::Graphics& g, float w, float h, float s) {
+    float cx = w * 0.5f, cy = h * 0.5f, r = h * 0.40f;
+    struct Stroke {
+        float extra;
+        BYTE alpha;
+    };
+    const Stroke layers[] = {{34, 10}, {20, 18}, {10, 34}, {4, 70}, {0, 255}};
+    for (const Stroke& st : layers) {
+        gp::Color red(st.alpha, 255, 28, 38);
+        gp::Pen thick(red, (7 + st.extra) * s), thin(red, (3.5f + st.extra) * s);
+        thick.SetStartCap(gp::LineCapRound);
+        thick.SetEndCap(gp::LineCapRound);
+        thin.SetStartCap(gp::LineCapRound);
+        thin.SetEndCap(gp::LineCapRound);
+        g.DrawEllipse(&thick, cx - r, cy - r * 0.74f, r * 2, r * 1.48f);
+        g.DrawEllipse(&thin, cx - r * 0.72f, cy - r * 0.53f, r * 1.44f, r * 1.06f);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            g.DrawLine(&thick, cx + sign * r * 1.6f, cy, cx + sign * r * 0.72f, cy);
+            g.DrawLine(&thin, cx + sign * r * 0.72f, cy, cx + sign * r * 0.3f, cy);
+            g.DrawLine(&thick, cx + sign * r * 0.24f, cy, cx + sign * r * 0.08f, cy);
+            g.DrawLine(&thick, cx, cy + sign * r * 1.15f, cx, cy + sign * r * 0.53f);
+            g.DrawLine(&thin, cx, cy + sign * r * 0.53f, cx, cy + sign * r * 0.3f);
+            g.DrawLine(&thick, cx, cy + sign * r * 0.24f, cx, cy + sign * r * 0.08f);
+        }
+    }
+}
+
+// Devuelve el fondo listo para pintar, o nullptr si el fondo es liso (o la imagen no se puede leer).
+gp::Bitmap* BackdropFor(int w, int h, float s) {
+    const Settings& st = AppSettings();
+    int mode = std::clamp(st.background, 0, 2);
+    if (mode == 0 || w <= 0 || h <= 0) return nullptr;
+    std::wstring path = mode == 2 ? st.backgroundPath : L"";
+    FILETIME t = FileTime(path);
+    Backdrop& b = gBackdrop;
+    if (b.mode == mode && b.w == w && b.h == h && b.path == path && CompareFileTime(&b.time, &t) == 0) {
+        return b.bmp.get();
+    }
+    b = Backdrop{};
+    b.mode = mode;
+    b.w = w;
+    b.h = h;
+    b.path = path;
+    b.time = t;
+    std::unique_ptr<gp::Bitmap> out(new gp::Bitmap(w, h, PixelFormat32bppPARGB));
+    gp::Graphics g(out.get());
+    g.Clear(kBg);
+    g.SetSmoothingMode(gp::SmoothingModeAntiAlias);
+    if (mode == 1) {
+        DrawBackdropArt(g, static_cast<float>(w), static_cast<float>(h), s);
+    } else {
+        std::unique_ptr<gp::Bitmap> src(path.empty() ? nullptr : gp::Bitmap::FromFile(path.c_str()));
+        if (!src || src->GetLastStatus() != gp::Ok || src->GetWidth() == 0 || src->GetHeight() == 0) {
+            b.failed = true;
+            return nullptr;
+        }
+        // Rellena la ventana sin deformar la imagen: se recorta lo que sobra, centrado.
+        float iw = static_cast<float>(src->GetWidth()), ih = static_cast<float>(src->GetHeight());
+        float k = std::max(w / iw, h / ih);
+        g.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic);
+        g.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
+        g.DrawImage(src.get(), gp::RectF((w - iw * k) / 2, (h - ih * k) / 2, iw * k, ih * k));
+    }
+    b.bmp = std::move(out);
+    return b.bmp.get();
+}
+
+void PaintBackdrop(gp::Graphics& g, int w, int h, float s) {
+    gp::Bitmap* bmp = BackdropFor(w, h, s);
+    if (!bmp) return;
+    g.DrawImage(bmp, 0, 0, w, h);
+    int dim = std::clamp(AppSettings().backgroundDim, 20, 90);
+    gp::SolidBrush shade(gp::Color(static_cast<BYTE>(dim * 255 / 100), 10, 10, 12));
+    g.FillRectangle(&shade, 0, 0, w, h);
+}
+
 void Paint(Panel& p) {
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(p.hwnd, &ps);
@@ -476,6 +572,7 @@ void Paint(Panel& p) {
         g.SetSmoothingMode(gp::SmoothingModeAntiAlias);
         g.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
         g.Clear(p.kind == Kind::Mini ? kPanelBg : kBg);
+        if (p.kind == Kind::Main) PaintBackdrop(g, width, height, p.s);
         if (p.kind == Kind::Mini) {
             gp::Pen border(kBorder, 1);
             g.DrawRectangle(&border, 0.5f, 0.5f, width - 1.0f, height - 1.0f);
@@ -500,6 +597,7 @@ struct Builder {
     Widget& Add(WType type, float h, float gapAfter) {
         Widget wd;
         wd.type = type;
+        if (type == WType::Segmented) wd.size = 12.5f;
         wd.rc = gp::RectF(x * p.s, y * p.s, w * p.s, h * p.s);
         y += h + gapAfter;
         p.w.push_back(wd);
@@ -508,6 +606,7 @@ struct Builder {
     Widget& AddAt(WType type, float ax, float ay, float aw, float h) {
         Widget wd;
         wd.type = type;
+        if (type == WType::Segmented) wd.size = 12.5f;
         wd.rc = gp::RectF(ax * p.s, ay * p.s, aw * p.s, h * p.s);
         p.w.push_back(wd);
         return p.w.back();
@@ -601,7 +700,7 @@ std::wstring FileName(const std::wstring& path) {
     return slash == std::wstring::npos ? path : path.substr(slash + 1);
 }
 
-void ChooseImage(HWND owner) {
+std::wstring PickImage(HWND owner) {
     wchar_t file[MAX_PATH] = {};
     OPENFILENAMEW ofn = {};
     ofn.lStructSize = sizeof(ofn);
@@ -611,7 +710,12 @@ void ChooseImage(HWND owner) {
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn)) return;
+    return GetOpenFileNameW(&ofn) ? std::wstring(file) : std::wstring();
+}
+
+void ChooseImage(HWND owner) {
+    std::wstring file = PickImage(owner);
+    if (file.empty()) return;
     Cur().imagePath = file;
     Cur().shape = Shape::Image;
     Changed(true);
@@ -774,6 +878,48 @@ void BuildGalleryTab(Builder& b) {
     }, 20, 0);
 }
 
+void BuildBackgroundTab(Builder& b, Panel& p) {
+    HWND owner = p.hwnd;
+    b.Label(Tr(L"Fondo de esta ventana", L"Background of this window"));
+    b.Segmented({Tr(L"Liso", L"Plain"), Tr(L"Mira T1", L"T1 crosshair"), Tr(L"Imagen propia", L"Your image")},
+                [] { return AppSettings().background; }, [](int v) { AppSettings().background = v; }, true);
+    const Settings& st = AppSettings();
+    if (st.background == 2) {
+        b.Button(st.backgroundPath.empty() ? Tr(L"Elegir imagen…", L"Choose image…")
+                                           : Tr(L"Cambiar imagen…", L"Change image…"),
+                 [owner] {
+                     std::wstring file = PickImage(owner);
+                     if (file.empty()) return;
+                     AppSettings().backgroundPath = file;
+                     Changed(true);
+                 },
+                 true);
+        b.Info([] {
+            const std::wstring& path = AppSettings().backgroundPath;
+            if (path.empty()) {
+                return std::wstring(Tr(L"Aún no has elegido una imagen.", L"No image chosen yet."));
+            }
+            if (gBackdrop.failed && gBackdrop.path == path) {
+                return FileName(path) + Tr(L": no se pudo abrir.", L": couldn't be opened.");
+            }
+            return FileName(path);
+        }, 20, 12);
+    }
+    if (st.background != 0) {
+        b.Slider(Tr(L"Oscurecer", L"Darken"), 20, 90, [] { return AppSettings().backgroundDim; },
+                 [](int v) { AppSettings().backgroundDim = v; }, L"%");
+    }
+    b.Info([] {
+        return std::wstring(Tr(
+            L"Usa la imagen que quieras (PNG, JPG, BMP o GIF), mejor apaisada como un fondo de pantalla: se "
+            L"recorta para llenar la ventana sin deformarse. Se lee de tu disco y no sale de tu PC. El fondo solo "
+            L"cambia esta ventana, nunca la mira del juego.",
+            L"Use any image you like (PNG, JPG, BMP or GIF), ideally landscape like a wallpaper: it's cropped to "
+            L"fill the window without stretching. It's read from your disk and never leaves your PC. The "
+            L"background only changes this window, never the in-game crosshair."));
+    }, 80);
+}
+
 void BuildGeneralTab(Builder& b) {
     b.Label(Tr(L"Atajos de teclado", L"Hotkeys"));
     b.HotkeyRow(Tr(L"Mostrar u ocultar la mira", L"Show or hide the crosshair"),
@@ -926,16 +1072,18 @@ void BuildMain(Panel& p) {
 
     Builder right{p, 392, 24, 404};
     Widget& tabs = right.Segmented({Tr(L"Galería", L"Gallery"), Tr(L"Forma", L"Shape"), L"Color",
-                                    Tr(L"Posición", L"Position"), Tr(L"General", L"General"),
-                                    Tr(L"Códigos", L"Codes")},
+                                    Tr(L"Posición", L"Position"), Tr(L"Fondo", L"Theme"),
+                                    Tr(L"General", L"General"), Tr(L"Códigos", L"Codes")},
                                    [pp] { return pp->tab; }, [pp](int v) { pp->tab = v; }, true, 34, 18);
     tabs.hint = L"ui";
+    tabs.size = 11.5f;  // siete pestañas: letra algo menor para que quepa "Posición"
     switch (p.tab) {
         case 0: BuildGalleryTab(right); break;
         case 1: BuildShapeTab(right, p); break;
         case 2: BuildColorTab(right); break;
         case 3: BuildPositionTab(right); break;
-        case 4: BuildGeneralTab(right); break;
+        case 4: BuildBackgroundTab(right, p); break;
+        case 5: BuildGeneralTab(right); break;
         default: BuildShareTab(right, p); break;
     }
     p.height = kMainHeight;
@@ -1371,6 +1519,7 @@ void UiShutdown() {
     delete gFamily;
     gFamily = nullptr;
     ImageRelease();
+    gBackdrop = Backdrop{};
     gp::GdiplusShutdown(gGdiplusToken);
 }
 
