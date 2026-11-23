@@ -30,19 +30,34 @@ struct Cached {
     Canvas canvas;
 } gCache;
 
+std::wstring ResolveAppPath(const std::wstring& path) {
+    if (path.empty()) return path;
+    if (path.size() >= 2 && (path[1] == L':' || (path[0] == L'\\' && path[1] == L'\\'))) return path;
+    wchar_t exe[MAX_PATH];
+    if (GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
+        wchar_t* s = wcsrchr(exe, L'\\');
+        if (s) {
+            *(s + 1) = L'\0';
+            return std::wstring(exe) + path;
+        }
+    }
+    return path;
+}
+
 FILETIME WriteTime(const std::wstring& path) {
     WIN32_FILE_ATTRIBUTE_DATA data = {};
     if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) return {};
     return data.ftLastWriteTime;
 }
 
-gp::Bitmap* Load(const std::wstring& path) {
-    if (path.empty()) return nullptr;
+gp::Bitmap* Load(const std::wstring& rawPath) {
+    if (rawPath.empty()) return nullptr;
+    std::wstring path = ResolveAppPath(rawPath);
     FILETIME t = WriteTime(path);
-    if (gCache.bitmap && gCache.path == path && CompareFileTime(&t, &gCache.time) == 0) return gCache.bitmap.get();
+    if (gCache.bitmap && gCache.path == rawPath && CompareFileTime(&t, &gCache.time) == 0) return gCache.bitmap.get();
     gCache.bitmap.reset();
     gCache.scale = 0;
-    gCache.path = path;
+    gCache.path = rawPath;
     gCache.time = t;
     if (t.dwLowDateTime == 0 && t.dwHighDateTime == 0) return nullptr;
     std::unique_ptr<gp::Bitmap> bmp(gp::Bitmap::FromFile(path.c_str()));

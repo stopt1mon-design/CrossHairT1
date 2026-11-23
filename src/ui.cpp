@@ -509,22 +509,37 @@ void DrawBackdropArt(gp::Graphics& g, float w, float h, float s) {
     }
 }
 
+std::wstring ResolveAppPath(const std::wstring& path) {
+    if (path.empty()) return path;
+    if (path.size() >= 2 && (path[1] == L':' || (path[0] == L'\\' && path[1] == L'\\'))) return path;
+    wchar_t exe[MAX_PATH];
+    if (GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
+        wchar_t* s = wcsrchr(exe, L'\\');
+        if (s) {
+            *(s + 1) = L'\0';
+            return std::wstring(exe) + path;
+        }
+    }
+    return path;
+}
+
 // Devuelve el fondo listo para pintar, o nullptr si el fondo es liso (o la imagen no se puede leer).
 gp::Bitmap* BackdropFor(int w, int h, float s) {
     const Settings& st = AppSettings();
     int mode = std::clamp(st.background, 0, 2);
     if (mode == 0 || w <= 0 || h <= 0) return nullptr;
-    std::wstring path = mode == 2 ? st.backgroundPath : L"";
+    std::wstring rawPath = mode == 2 ? st.backgroundPath : L"";
+    std::wstring path = ResolveAppPath(rawPath);
     FILETIME t = FileTime(path);
     Backdrop& b = gBackdrop;
-    if (b.mode == mode && b.w == w && b.h == h && b.path == path && CompareFileTime(&b.time, &t) == 0) {
+    if (b.mode == mode && b.w == w && b.h == h && b.path == rawPath && CompareFileTime(&b.time, &t) == 0) {
         return b.bmp.get();
     }
     b = Backdrop{};
     b.mode = mode;
     b.w = w;
     b.h = h;
-    b.path = path;
+    b.path = rawPath;
     b.time = t;
     std::unique_ptr<gp::Bitmap> out(new gp::Bitmap(w, h, PixelFormat32bppPARGB));
     gp::Graphics g(out.get());

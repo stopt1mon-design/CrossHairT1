@@ -392,6 +392,15 @@ HICON AppIcon(int size) { return size > 16 ? g.iconLarge : g.iconSmall; }
 void AppExit() { DestroyWindow(g.overlay); }
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    wchar_t exeDir[MAX_PATH];
+    if (GetModuleFileNameW(nullptr, exeDir, MAX_PATH)) {
+        wchar_t* lastSlash = wcsrchr(exeDir, L'\\');
+        if (lastSlash) {
+            *lastSlash = L'\0';
+            SetCurrentDirectoryW(exeDir);
+        }
+    }
+
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\CrosshairT1_SingleInstance");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         // Ya está abierta: se muestra su ventana de configuración.
