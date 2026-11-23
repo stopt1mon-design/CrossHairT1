@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   analyze:
+    if: github.event.repository.private == false
     runs-on: windows-latest
     permissions:
       actions: read        # CodeQL consulta el estado de la ejecución
