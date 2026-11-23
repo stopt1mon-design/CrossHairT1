@@ -1,0 +1,28 @@
+"AppBuild"
+{
+	// Sustituye 0000000 por el App ID que te da Steamworks.
+	"AppID" "0000000"
+	"Desc" "Crosshair T1"
+	"ContentRoot" "..\..\build\Release\"
+	"BuildOutput" "..\..\build\steam-output\"
+	"SetLive" ""
+	"Depots"
+	{
+		// Sustituye 0000001 por el ID del depósito de Windows (normalmente App ID + 1).
+		"0000001"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "CrosshairT1.exe"
+				"DepotPath" "."
+			}
+			"FileMapping"
+			{
+				"LocalPath" "..\..\LICENSE"
+				"DepotPath" "."
+			}
+			// crosshair.ini es de cada usuario: nunca se sube al depósito, así una actualización no lo pisa.
+			"FileExclusion" "crosshair.ini"
+		}
+	}
+}

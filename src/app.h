@@ -19,6 +19,8 @@
 #include "crosshair.h"
 
 constexpr int kProfileCount = 5;
+// Versión de docs/legal. Si se sube, la app vuelve a pedir que se acepten los términos.
+constexpr int kTermsVersion = 1;
 extern const wchar_t kAppTitle[];
 
 struct Hotkey {
@@ -41,6 +43,7 @@ struct Settings {
     int background = 1;       // fondo de la ventana de configuración: 0 liso, 1 mira T1, 2 imagen propia
     std::wstring backgroundPath;
     int backgroundDim = 60;   // % de negro encima del fondo para que el texto se lea bien
+    int termsAccepted = 0;    // versión de los términos y la privacidad que aceptó el usuario (0 = ninguna)
 
     Crosshair& Current() { return profiles[active]; }
 };
@@ -82,6 +85,10 @@ bool AppAutostart();
 void AppSetAutostart(bool enabled);
 HICON AppIcon(int size);
 void AppExit();
+
+// consent.cpp: términos de uso y privacidad (textos de docs/legal).
+bool ConsentEnsure();  // los pide si no están aceptados; false si el usuario los rechaza
+void ConsentShow();    // solo para leerlos (menú de la bandeja)
 
 // ui.cpp
 void UiInit(HINSTANCE instance);

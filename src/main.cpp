@@ -21,7 +21,7 @@ const UINT_PTR kTimerAim = 3;
 const int kHotkeyToggle = 1;
 const int kHotkeyNextProfile = 2;
 
-enum TrayCmd { kCmdToggle = 100, kCmdSettings, kCmdExit };
+enum TrayCmd { kCmdToggle = 100, kCmdSettings, kCmdExit, kCmdTerms };
 
 struct State {
     HINSTANCE instance = nullptr;
@@ -217,6 +217,7 @@ void ShowTrayMenu() {
     AppendMenuW(menu, MF_STRING, kCmdToggle,
                 g.settings.visible ? Tr(L"Ocultar mira", L"Hide crosshair") : Tr(L"Mostrar mira", L"Show crosshair"));
     AppendMenuW(menu, MF_STRING, kCmdSettings, Tr(L"Configuración", L"Settings"));
+    AppendMenuW(menu, MF_STRING, kCmdTerms, Tr(L"Términos y privacidad", L"Terms and privacy"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kCmdExit, Tr(L"Salir", L"Exit"));
     POINT pt;
@@ -282,6 +283,7 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     UiRefresh(false);
                     break;
                 case kCmdSettings: UiShowSettings(); break;
+                case kCmdTerms: ConsentShow(); break;
                 case kCmdExit: AppExit(); break;
             }
             return 0;
@@ -408,6 +410,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     g.iconSmall = LoadAppIcon(GetSystemMetrics(SM_CXSMICON));
     g.iconLarge = LoadAppIcon(GetSystemMetrics(SM_CXICON));
     bool existed = LoadSettings(g.settings);
+    // Sin aceptar los términos no se crea nada ni se muestra la mira.
+    if (!ConsentEnsure()) {
+        if (mutex) CloseHandle(mutex);
+        return 0;
+    }
     g.savedTime = ConfigWriteTime();
 
     WNDCLASSEXW wc = {};
