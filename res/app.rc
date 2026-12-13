@@ -12,8 +12,8 @@ IDR_PRIVACY_ES RCDATA "../docs/legal/PRIVACIDAD.md"
 IDR_PRIVACY_EN RCDATA "../docs/legal/PRIVACY.md"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION CT1_VERSION_NUM
+PRODUCTVERSION CT1_VERSION_NUM
 FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
 FILEFLAGS 0
 FILEOS VOS_NT_WINDOWS32
@@ -27,12 +27,12 @@ BEGIN
             VALUE "CompanyName", "stopt1mon-design"
             VALUE "Comments", "Codigo abierto (MIT): https://github.com/stopt1mon-design/CrossHairT1"
             VALUE "FileDescription", "Crosshair T1 - mira superpuesta"
-            VALUE "FileVersion", "1.0.0"
+            VALUE "FileVersion", CT1_VERSION_STR
             VALUE "InternalName", "CrosshairT1"
             VALUE "LegalCopyright", "Copyright (c) 2026 stopt1mon-design. Licencia MIT"
             VALUE "OriginalFilename", "CrosshairT1.exe"
             VALUE "ProductName", "Crosshair T1"
-            VALUE "ProductVersion", "1.0.0"
+            VALUE "ProductVersion", CT1_VERSION_STR
         END
     END
     BLOCK "VarFileInfo"

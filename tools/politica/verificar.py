@@ -5,7 +5,8 @@
 
 1. Busca en src/ funciones de Windows que un programa de miras nunca necesita: leer o escribir la memoria de otros
    procesos, inyectar código, ganchos de entrada, enviar clics o teclas, drivers, capturar la pantalla,
-   antidepuración o red.
+   antidepuración o red. La única excepción es la red de las actualizaciones opcionales: WinHTTP solo se permite
+   en src/update.cpp (ver docs/ANTICHEAT.md).
 2. Si se le pasa un .exe, lee su tabla de importaciones (con objdump de MinGW) y comprueba que solo usa DLL de
    Windows permitidas y ninguna de esas funciones.
 
@@ -70,15 +71,20 @@ FORBIDDEN = {
     "WSAStartup": "red (sockets)",
     "socket": "red (sockets)",
     "connect": "red (sockets)",
-    "WinHttpOpen": "red (WinHTTP)",
+    "WinHttpOpen": "red (WinHTTP) fuera del actualizador",
     "InternetOpen": "red (WinINet)",
     "URLDownloadToFile": "descargar archivos",
 }
 
+# Funciones prohibidas que sí se permiten en un único archivo.
+ALLOWED_ONLY_IN = {"WinHttpOpen": "update.cpp"}
+# Cualquier identificador que empiece así solo puede aparecer en ese archivo.
+PREFIX_ONLY_IN = {"WinHttp": "update.cpp", "WINHTTP_": "update.cpp"}
+
 # Solo bibliotecas que trae Windows (y el runtime de C del compilador).
 ALLOWED_DLLS = {
     "kernel32.dll", "user32.dll", "gdi32.dll", "gdiplus.dll", "shell32.dll", "dwmapi.dll", "advapi32.dll",
-    "comdlg32.dll", "msvcrt.dll", "ucrtbase.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
+    "comdlg32.dll", "winhttp.dll", "msvcrt.dll", "ucrtbase.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
 }
 ALLOWED_DLL_PREFIXES = ("api-ms-win-crt-",)
 
@@ -108,7 +114,12 @@ def check_sources():
         with open(os.path.join(src, name), encoding="utf-8") as f:
             code = strip_comments(f.read())
         for ident in set(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", code)):
+            for prefix, only in PREFIX_ONLY_IN.items():
+                if ident.startswith(prefix) and name != only:
+                    problems.append(f"src/{name}: {ident} (la red solo se permite en src/{only})")
             for candidate in (ident, base_name(ident)):
+                if candidate in FORBIDDEN and ALLOWED_ONLY_IN.get(candidate) == name:
+                    break
                 if candidate in FORBIDDEN:
                     problems.append(f"src/{name}: {ident} ({FORBIDDEN[candidate]})")
                     break
@@ -145,7 +156,7 @@ def check_exe(path):
         sample = out[i:i + 300] if i >= 0 else out[:300]
         problems.append(f"{os.path.basename(path)}: no se pudo leer la tabla de importaciones:\n{sample}")
     for fn in imports:
-        if fn in RUNTIME_IMPORTS:
+        if fn in RUNTIME_IMPORTS or fn in ALLOWED_ONLY_IN:
             continue
         for candidate in (fn, base_name(fn)):
             if candidate in FORBIDDEN:
@@ -164,7 +175,8 @@ def main():
         for p in problems:
             print(f"  - {p}")
         return 1
-    print("OK: sin acceso a otros procesos, inyección, ganchos, entrada simulada, drivers, captura ni red.")
+    print("OK: sin acceso a otros procesos, inyección, ganchos, entrada simulada, drivers ni captura; "
+          "red solo en el actualizador opcional.")
     return 0
 
 

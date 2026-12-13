@@ -41,6 +41,13 @@ Cada versión enlaza también su análisis en [VirusTotal](https://www.virustota
 código puede mostrar el aviso de SmartScreen o, rara vez, un falso positivo: si pasa, compara la huella antes de
 ejecutarlo y avísanos con un issue.
 
+## Actualizaciones automáticas
+
+Son opcionales. Si las activas, la app solo descarga versiones publicadas en las Releases de este repositorio y
+comprueba que la huella SHA-256 del `.exe` coincide con la de `SHA256SUMS.txt` antes de instalarlo. Detalle en
+[docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md#actualizaciones-automáticas-opcionales). Por eso la cuenta que
+publica versiones debe tener activada la verificación en dos pasos.
+
 ## Protecciones del repositorio
 
 - **CodeQL** analiza el código C++ en cada cambio y cada semana (consultas `security-extended`).

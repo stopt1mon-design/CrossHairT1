@@ -17,7 +17,9 @@ inofensivo. Para eso sigue estas reglas, y un control automático en cada cambio
 5. **No mira la pantalla.** No captura ni analiza la imagen del juego ni de otras ventanas.
 6. **Mira estática.** No sigue el retroceso, la dispersión ni ningún dato del juego: dibuja siempre lo mismo en el
    centro de la pantalla.
-7. **Sin red.** No hay telemetría, anuncios ni conexiones a internet.
+7. **Sin red por su cuenta.** No hay telemetría ni anuncios. La única conexión es la de las actualizaciones
+   automáticas, opcionales y desactivadas hasta que las aceptas: consulta y descarga versiones solo de las Releases
+   de este repositorio en GitHub, comprueba su SHA-256 y nunca habla con un juego.
 8. **Sin trucos para esconderse.** No se ofusca, no se empaqueta (UPX y similares), no detecta depuradores, no
    cambia su nombre ni el de su ventana para pasar desapercibido y no se oculta de las capturas. Si un anti-cheat
    quiere verla, la ve.
@@ -33,7 +35,7 @@ con `GetAsyncKeyState` si está pulsado el botón del ratón que elegiste. Detal
 - [`tools/politica/verificar.py`](../tools/politica/verificar.py) busca en `src/` las funciones de Windows que
   romperían estas reglas (memoria de otros procesos, inyección, ganchos, entrada simulada, drivers, captura,
   antidepuración, red) y lee la tabla de importaciones del `.exe` para comprobar que solo usa DLL de Windows
-  permitidas.
+  permitidas. La red (WinHTTP) solo se acepta dentro de `src/update.cpp`.
 - El flujo [`politica`](../.github/workflows/politica.yml) lo ejecuta en cada cambio y en cada pull request, y el
   flujo `release` lo ejecuta antes de crear cada versión. Si falla, el cambio no debe entrar.
 - Cualquier contribución que necesite saltarse una regla se rechaza (ver [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -92,7 +94,8 @@ Crosshair T1 follows these rules, and CI enforces them on every change
 4. No input automation: no `SendInput`, macros or aim assistance.
 5. No screen capture or analysis.
 6. Static crosshair: no recoil or spread tracking, no game data.
-7. No network access, telemetry or ads.
+7. No telemetry or ads. The only network access is the optional, off-by-default updater (`src/update.cpp`), which
+   only talks to this repository's GitHub releases and verifies SHA-256 checksums.
 8. No evasion: no packing, obfuscation, anti-debugging, window renaming or capture hiding.
 9. Open source, with CI-built binaries, signed build provenance and SHA-256 checksums.
 

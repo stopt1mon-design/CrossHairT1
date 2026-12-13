@@ -989,6 +989,19 @@ void BuildGeneralTab(Builder& b) {
     b.Toggle(Tr(L"Iniciar con Windows", L"Start with Windows"), [] { return AppAutostart() ? 1 : 0; },
              [](int v) { AppSetAutostart(v != 0); });
     b.Widgets().back().uiOnly = true;
+    if (UpdateSupported()) {
+        b.Toggle(Tr(L"Actualizaciones automáticas", L"Automatic updates"),
+                 [] { return AppSettings().updates == 1 ? 1 : 0; },
+                 [](int v) {
+                     AppSettings().updates = v ? 1 : 2;
+                     if (v) UpdateCheckNow();
+                 },
+                 true);
+        if (AppSettings().updates == 1) {
+            b.Button(Tr(L"Buscar ahora", L"Check now"), [] { UpdateCheckNow(); }, false, 30, 6);
+        }
+    }
+    b.Info([] { return UpdateStatus(); }, 34, 10);
     int slot = AppSettings().active;
     b.Button(Tr(L"Restablecer este perfil", L"Reset this profile"), [slot] {
         AppSettings().profiles[slot] = DefaultSettings().profiles[slot];

@@ -22,7 +22,7 @@
 
 constexpr int kProfileCount = 5;
 // Versión de docs/legal. Si se sube, la app vuelve a pedir que se acepten los términos.
-constexpr int kTermsVersion = 1;
+constexpr int kTermsVersion = 2;  // 2: actualizaciones opcionales
 extern const wchar_t kAppTitle[];
 
 struct Hotkey {
@@ -46,6 +46,8 @@ struct Settings {
     std::wstring backgroundPath;
     int backgroundDim = 60;   // % de negro encima del fondo para que el texto se lea bien
     int termsAccepted = 0;    // versión de los términos y la privacidad que aceptó el usuario (0 = ninguna)
+    int updates = 0;          // actualizaciones desde GitHub: 0 sin decidir, 1 activadas, 2 desactivadas
+    long long updatesLastCheck = 0;  // última comprobación (segundos Unix)
 
     Crosshair& Current() { return profiles[active]; }
 };
@@ -91,6 +93,13 @@ void AppExit();
 // consent.cpp: términos de uso y privacidad (textos de docs/legal).
 bool ConsentEnsure();  // los pide si no están aceptados; false si el usuario los rechaza
 void ConsentShow();    // solo para leerlos (menú de la bandeja)
+
+// update.cpp: actualizaciones opcionales desde las Releases de GitHub (el único código que usa la red).
+bool UpdateSupported();               // false en la versión de Steam (se actualiza desde Steam)
+void UpdateInit(HWND notify, UINT msg);  // borra restos de la última actualización; avisa con msg al terminar
+void UpdateCheckNow();                // solo si el usuario las activó
+void UpdateMaybeCheck();              // como mucho una vez al día
+std::wstring UpdateStatus();          // texto para la ventana de configuración
 
 // ui.cpp
 void UiInit(HINSTANCE instance);

@@ -25,7 +25,8 @@ jobs:
           mkdir -p out
           x86_64-w64-mingw32-windres res/app.rc -O coff -o out/app.res.o
           x86_64-w64-mingw32-g++-posix -std=c++17 -O2 -municode -mwindows -static -s -DUNICODE -D_UNICODE -DNOMINMAX \
-            src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/consent.cpp src/crosshair.cpp out/app.res.o \
-            -o out/CrosshairT1.exe -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32 -lcomdlg32
+            src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/consent.cpp src/crosshair.cpp \
+            src/update.cpp src/update_core.cpp out/app.res.o \
+            -o out/CrosshairT1.exe -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32 -lcomdlg32 -lwinhttp
       - name: Comprobar código y tabla de importaciones
         run: python3 tools/politica/verificar.py out/CrosshairT1.exe

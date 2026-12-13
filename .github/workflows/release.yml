@@ -37,6 +37,9 @@ jobs:
           TAG: ${{ inputs.version || github.ref_name }}
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "La versión debe tener la forma v1.2.3"; exit 1; fi
+          # La etiqueta debe coincidir con la versión del código (src/resource.h): el actualizador la compara.
+          CODE=$(sed -n 's/^#define CT1_VERSION_STR "\(.*\)".*/\1/p' src/resource.h | tr -d '\r')
+          if [[ "v$CODE" != "$TAG" ]]; then echo "La etiqueta $TAG no coincide con CT1_VERSION_STR ($CODE)"; exit 1; fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "La versión $TAG ya existe; no se modifica."
             echo "exists=true" >> "$GITHUB_OUTPUT"

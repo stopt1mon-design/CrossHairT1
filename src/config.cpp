@@ -190,6 +190,7 @@ const wchar_t* const kHideOnAimKeys[] = {L"no", L"mantener", L"alternar"};
 const wchar_t* const kAimButtonKeys[] = {L"derecho", L"central", L"lateral1", L"lateral2"};
 const wchar_t* const kLanguageKeys[] = {L"auto", L"es", L"en"};
 const wchar_t* const kBackgroundKeys[] = {L"liso", L"mira", L"imagen"};
+const wchar_t* const kUpdateKeys[] = {L"preguntar", L"si", L"no"};
 
 int KeyIndex(const std::wstring& v, const wchar_t* const* keys, int n, int def) {
     for (int i = 0; i < n; ++i) {
@@ -287,6 +288,8 @@ bool LoadSettings(Settings& s) {
     s.backgroundPath = g.Str(L"fondo_imagen", L"");
     s.backgroundDim = g.Int(L"fondo_oscurecer", 60, 20, 90);
     s.termsAccepted = g.Int(L"terminos_aceptados", 0, 0, 1000);
+    s.updates = KeyIndex(Lower(g.Str(L"actualizaciones", L"preguntar")), kUpdateKeys, 3, 0);
+    s.updatesLastCheck = _wtoi64(g.Str(L"actualizaciones_ultima", L"0").c_str());
 
     for (int i = 0; i < kProfileCount; ++i) {
         Reader r{path, L"perfil" + std::to_wstring(i + 1)};
@@ -346,6 +349,9 @@ void SaveSettings(const Settings& s) {
     t += L"fondo_oscurecer=" + num(s.backgroundDim) + L"\r\n";
     t += L"; Versión de los términos de uso y la privacidad que se aceptó (docs/legal)\r\n";
     t += L"terminos_aceptados=" + num(s.termsAccepted) + L"\r\n";
+    t += L"; Buscar versiones nuevas en GitHub una vez al día: preguntar, si o no (no = nunca se conecta a internet)\r\n";
+    t += L"actualizaciones=" + std::wstring(kUpdateKeys[std::clamp(s.updates, 0, 2)]) + L"\r\n";
+    t += L"actualizaciones_ultima=" + std::to_wstring(s.updatesLastCheck) + L"\r\n";
     for (int i = 0; i < kProfileCount; ++i) {
         const Crosshair& c = s.profiles[i];
         t += L"\r\n[perfil" + num(i + 1) + L"]\r\n";

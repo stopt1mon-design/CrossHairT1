@@ -7,6 +7,7 @@
 #include <string>
 
 #include "../src/crosshair.h"
+#include "../src/update_core.h"
 
 namespace {
 
@@ -151,6 +152,43 @@ int main() {
         }
     }
     Check(symmetric, "simetria horizontal", "canvas");
+
+    // Actualizador: versiones, JSON de GitHub, SHA256SUMS y SHA-256.
+    Check(IsNewerVersion("v1.0.1", "1.0.0"), "1.0.1 > 1.0.0", "update");
+    Check(IsNewerVersion("v1.10.0", "1.9.9"), "1.10.0 > 1.9.9", "update");
+    Check(!IsNewerVersion("v1.0.0", "1.0.0"), "misma version", "update");
+    Check(!IsNewerVersion("v0.9.0", "1.0.0"), "version anterior", "update");
+    Check(!IsNewerVersion("v2.0.0-beta", "1.0.0"), "sufijo rechazado", "update");
+    Check(!IsNewerVersion("latest", "1.0.0"), "texto rechazado", "update");
+    const std::string json =
+        "{\"tag_name\": \"v1.2.0\", \"assets\": ["
+        "{\"name\":\"CrosshairT1.exe\",\"browser_download_url\":\"https://evil.example/CrosshairT1.exe\"},"
+        "{\"name\":\"CrosshairT1.exe\",\"browser_download_url\":"
+        "\"https://github.com/stopt1mon-design/CrossHairT1/releases/download/v1.2.0/CrosshairT1.exe\"},"
+        "{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":"
+        "\"https://github.com/stopt1mon-design/CrossHairT1/releases/download/v1.2.0/SHA256SUMS.txt\"}]}";
+    Check(JsonStringValue(json, "tag_name") == "v1.2.0", "tag_name", "update");
+    Check(ReleaseAssetUrl(json, "CrosshairT1.exe") ==
+              "https://github.com/stopt1mon-design/CrossHairT1/releases/download/v1.2.0/CrosshairT1.exe",
+          "solo URL del repositorio oficial", "update");
+    Check(ReleaseAssetUrl(json, "otro.exe").empty(), "archivo inexistente", "update");
+    const std::string sums =
+        "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855  CrosshairT1.exe\r\n"
+        "0000000000000000000000000000000000000000000000000000000000000000  otro.exe\n";
+    Check(ChecksumFor(sums, "CrosshairT1.exe") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "SHA256SUMS", "update");
+    Check(ChecksumFor(sums, "CrosshairT1").empty(), "nombre exacto", "update");
+    Check(Sha256Hex("", 0) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 vacio",
+          "update");
+    Check(Sha256Hex("abc", 3) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc",
+          "update");
+    std::string million(1000000, 'a');
+    Check(Sha256Hex(million.data(), million.size()) ==
+              "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0",
+          "sha256 un millon de a", "update");
+    std::string s56 = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    Check(Sha256Hex(s56.data(), s56.size()) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+          "sha256 56 bytes", "update");
 
     if (failures == 0) std::printf("OK: todas las pruebas pasaron\n");
     return failures == 0 ? 0 : 1;
