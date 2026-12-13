@@ -125,10 +125,25 @@ def check_exe(path):
     for dll in dlls:
         if dll not in ALLOWED_DLLS and not dll.startswith(ALLOWED_DLL_PREFIXES):
             problems.append(f"{os.path.basename(path)}: importa {dll}, que no está en la lista permitida")
-    # Líneas de la tabla de importaciones: "<vma>  <hint>  <nombre>"
-    imports = re.findall(r"^\s*[0-9a-fA-F]+\s+\d+\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", out, flags=re.M)
+    # Tras cada "DLL Name:" vienen sus funciones, una por línea, con el nombre al final, hasta una línea vacía.
+    # (El formato de las columnas cambia entre versiones de binutils, así que solo se toma la última palabra.)
+    imports = []
+    in_dll = False
+    for line in out.splitlines():
+        if "DLL Name:" in line:
+            in_dll = True
+            continue
+        if not line.strip():
+            in_dll = False
+            continue
+        if in_dll:
+            m = re.match(r"^\s*[0-9a-fA-F]+\s.*?([A-Za-z_][A-Za-z0-9_]*)\s*$", line)
+            if m:
+                imports.append(m.group(1))
     if not imports:
-        problems.append(f"{os.path.basename(path)}: no se pudo leer la tabla de importaciones")
+        i = out.find("DLL Name:")
+        sample = out[i:i + 300] if i >= 0 else out[:300]
+        problems.append(f"{os.path.basename(path)}: no se pudo leer la tabla de importaciones:\n{sample}")
     for fn in imports:
         if fn in RUNTIME_IMPORTS:
             continue
