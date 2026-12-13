@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Crosshair T1 - mira superpuesta ultraligera para Windows.
 // Win32 puro: sin dependencias externas, sin red, sin anuncios ni telemetría.
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Interfaz gráfica: ventana mini junto a la bandeja y ventana grande de configuración.
 // Dibujada a mano con GDI+ (incluido en Windows) para mantener el programa ligero.
 
@@ -511,7 +513,8 @@ void DrawBackdropArt(gp::Graphics& g, float w, float h, float s) {
 
 std::wstring ResolveAppPath(const std::wstring& path) {
     if (path.empty()) return path;
-    if (path.size() >= 2 && (path[1] == L':' || (path[0] == L'\\' && path[1] == L'\\'))) return path;
+    // Absoluta (C:\..., \\servidor\... o \carpeta\...): se usa tal cual. Relativa: junto al .exe.
+    if (path[0] == L'\\' || path[0] == L'/' || (path.size() >= 2 && path[1] == L':')) return path;
     wchar_t exe[MAX_PATH];
     if (GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
         wchar_t* s = wcsrchr(exe, L'\\');

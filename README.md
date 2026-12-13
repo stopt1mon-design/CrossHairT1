@@ -1,13 +1,52 @@
+<div align="center">
+
+<img src="docs/banner.png" width="620" alt="Crosshair T1">
+
 # Crosshair T1
 
+**Mira superpuesta para Windows. Gratis, sin anuncios, sin telemetría y sin internet.**
+Un único `.exe` de unos 400 KB, sin instalador.
+
+[![Descargar](https://img.shields.io/github/v/release/stopt1mon-design/CrossHairT1?label=descargar&style=for-the-badge&color=e5484d)](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)
+
+[![Descargas](https://img.shields.io/github/downloads/stopt1mon-design/CrossHairT1/total?label=descargas)](https://github.com/stopt1mon-design/CrossHairT1/releases)
 [![build](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml/badge.svg)](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml)
+[![politica anti-cheat](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/politica.yml/badge.svg)](docs/ANTICHEAT.md)
 [![CodeQL](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/codeql.yml/badge.svg)](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/stopt1mon-design/CrossHairT1/badge)](https://scorecard.dev/viewer/?uri=github.com/stopt1mon-design/CrossHairT1)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
+![Windows 10 y 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 
-Mira (crosshair) superpuesta para Windows: ligera, gratuita, sin anuncios, sin telemetría y sin conexión a internet. Solo usa bibliotecas que ya trae Windows y ocupa un único `.exe` de unos 400 KB, sin instalador.
+[Descargar](#descargar) · [Qué hace](#qué-hace) · [Anti-cheat](#anti-cheat) · [Seguridad](SECURITY.md) · [English](#english)
+
+</div>
 
 ![Crosshair T1: ventana de configuración, mira en el centro y ventana mini](docs/captura.png)
+
+<table>
+  <tr>
+    <td><img src="docs/captura-galeria.png" alt="Galería de 12 miras listas"></td>
+    <td><img src="docs/captura-brillo.png" alt="Color RGB, opacidad y brillo (bloom)"></td>
+  </tr>
+  <tr>
+    <td align="center">Galería de 12 miras listas</td>
+    <td align="center">Color, opacidad y brillo (bloom)</td>
+  </tr>
+</table>
+
+## Descargar
+
+1. Entra en **[Releases](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)** y descarga
+   `CrosshairT1.exe`.
+2. Ponlo en una carpeta tuya (por ejemplo `Documentos\CrosshairT1`): ahí guardará su `crosshair.ini`.
+3. Ábrelo. La primera vez acepta los términos y la mira aparece en el centro de la pantalla.
+
+> **¿Windows dice "Windows protegió su PC"?** Es el aviso de SmartScreen para programas nuevos que todavía no
+> tienen reputación ni firma de código. Pulsa *Más información > Ejecutar de todas formas*. Antes, si quieres,
+> comprueba que el archivo es el original con su huella SHA-256 o su atestación ([cómo](SECURITY.md)).
+
+Pronto también gratis en Steam. Descárgalo solo desde aquí o desde Steam: cualquier otra web puede traer un
+archivo modificado.
 
 ## Qué hace
 
@@ -97,8 +136,26 @@ Descárgalo solo desde [Releases](https://github.com/stopt1mon-design/CrossHairT
 
 ## Anti-cheat
 
-Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado y no se conecta a internet. Solo si activas *Ocultar la mira al apuntar* consulta si el botón del ratón que elegiste para apuntar está pulsado, y nada más. La lista completa de lo que hace y no hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md). Aun así, cada juego tiene sus propias reglas; revísalas antes de usarla en partidas competitivas.
+Crosshair T1 es una superposición externa, como las de Discord o Steam: no lee ni modifica la memoria de ningún juego, no inyecta código, no instala drivers, no captura la pantalla, no registra el teclado, no envía clics ni teclas y no se conecta a internet. Solo si activas *Ocultar la mira al apuntar* consulta si el botón del ratón que elegiste para apuntar está pulsado, y nada más.
+
+Estas reglas están escritas en [docs/ANTICHEAT.md](docs/ANTICHEAT.md) y se comprueban solas en cada cambio: el flujo `politica` revisa el código y la tabla de importaciones del `.exe`. La lista completa de lo que hace en el sistema está en [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md).
+
+Aun así, cada juego, liga o torneo tiene sus propias normas y algunos prohíben cualquier mira externa: revísalas antes de usarla en competitivo.
+
+## Contribuir
+
+Ideas, fallos y pull requests son bienvenidos: lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md).
 
 ## Licencia
 
-MIT. Consulta [LICENSE](LICENSE).
+Código bajo licencia [MIT](LICENSE), Copyright (c) 2026 stopt1mon-design. Puedes usarlo, modificarlo y compartirlo manteniendo el aviso de copyright y la licencia.
+
+El nombre "Crosshair T1" y su icono identifican la versión oficial y no forman parte de la licencia: si publicas una versión modificada, usa otro nombre y otro icono.
+
+## English
+
+**Crosshair T1** is a free, ultralight crosshair overlay for Windows: no ads, no telemetry, no internet access, one ~400 KB `.exe` with no installer. CS2-style options (length, thickness, gap, outline, dot, T-style, colors, opacity), a 12-crosshair gallery, custom PNG crosshairs, optional bloom, hide-while-aiming, 5 profiles, hotkeys, CS2 code import/export and Spanish/English UI.
+
+- **Download**: [latest release](https://github.com/stopt1mon-design/CrossHairT1/releases/latest). If SmartScreen warns you, choose *More info > Run anyway*; you can verify the file first ([SECURITY.md](SECURITY.md)).
+- **Anti-cheat**: a pure click-through overlay; it never touches game processes, memory, input or the screen, enforced in CI ([docs/ANTICHEAT.md](docs/ANTICHEAT.md)). Some games and tournaments still ban external crosshairs: check their rules.
+- **License**: MIT. The "Crosshair T1" name and icon identify the official build; forks should use their own.

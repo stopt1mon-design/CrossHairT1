@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Ventana de términos de uso y privacidad: se acepta la primera vez y cada vez que sube kTermsVersion.
 // Los textos son los de docs/legal (van dentro del .exe como recursos), así que lo que se acepta en la app
 // es exactamente lo publicado en el repositorio.

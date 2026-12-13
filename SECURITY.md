@@ -37,6 +37,10 @@ de `SHA256SUMS.txt` que acompaña a cada versión:
 Get-FileHash .\CrosshairT1.exe -Algorithm SHA256
 ```
 
+Cada versión enlaza también su análisis en [VirusTotal](https://www.virustotal.com). Un `.exe` nuevo y sin firma de
+código puede mostrar el aviso de SmartScreen o, rara vez, un falso positivo: si pasa, compara la huella antes de
+ejecutarlo y avísanos con un issue.
+
 ## Protecciones del repositorio
 
 - **CodeQL** analiza el código C++ en cada cambio y cada semana (consultas `security-extended`).
@@ -44,5 +48,10 @@ Get-FileHash .\CrosshairT1.exe -Algorithm SHA256
 - **Dependabot** mantiene al día las acciones de GitHub, que están fijadas por su hash de commit.
 - Los flujos de trabajo tienen permisos de solo lectura salvo lo imprescindible para publicar.
 - El programa no tiene dependencias de terceros: solo usa bibliotecas que ya trae Windows.
+- El flujo **politica** comprueba en cada cambio que el código y el `.exe` siguen las
+  [reglas anti-cheat](docs/ANTICHEAT.md): sin acceso a otros procesos, inyección, ganchos, entrada simulada,
+  drivers, captura de pantalla ni red.
+- Las versiones se crean como borrador desde GitHub Actions y se publican a mano después de revisarlas; una versión
+  publicada nunca se modifica.
 
 Qué hace y qué no hace el programa en el sistema: [docs/TRANSPARENCIA.md](docs/TRANSPARENCIA.md).

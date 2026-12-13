@@ -1,0 +1,19 @@
+name: Proponer una idea / Feature request
+description: Algo que te gustaría que hiciera Crosshair T1.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: La idea
+      description: Qué te gustaría y para qué lo usarías.
+    validations:
+      required: true
+  - type: checkboxes
+    id: reglas
+    attributes:
+      label: Reglas anti-cheat
+      description: Crosshair T1 no toca los juegos (docs/ANTICHEAT.md).
+      options:
+        - label: Mi idea no necesita leer el juego, capturar la pantalla, enviar clics o teclas ni conectarse a internet.
+          required: true

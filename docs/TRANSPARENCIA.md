@@ -49,8 +49,10 @@ Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `
 
 ## Anti-cheat
 
-Al no tocar el proceso del juego, Crosshair T1 funciona igual que cualquier superposición externa. Aun así, algunos
-juegos prohíben en sus normas cualquier mira externa en partidas competitivas. Revisa las reglas de cada juego.
+Al no tocar el proceso del juego, Crosshair T1 funciona igual que cualquier superposición externa. Las reglas que
+sigue, y el control automático que las comprueba en cada cambio, están en [ANTICHEAT.md](ANTICHEAT.md). Aun así,
+algunos juegos prohíben en sus normas cualquier mira externa en partidas competitivas. Revisa las reglas de cada
+juego.
 
 ---
 

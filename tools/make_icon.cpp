@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Genera res/icon.ico con el mismo motor de dibujo de la mira.
 // Uso: g++ -std=c++17 tools/make_icon.cpp src/crosshair.cpp -o make_icon && ./make_icon res/icon.ico
 #include <algorithm>

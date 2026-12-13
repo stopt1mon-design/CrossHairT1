@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Guardado y lectura de crosshair.ini, plantillas y atajos.
 #include <algorithm>
 #include <cwchar>

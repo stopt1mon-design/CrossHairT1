@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Pruebas del importador/exportador de códigos de CS2 y del dibujo.
 // Vectores generados con la biblioteca de referencia csgo-sharecode.
 #include <cmath>
