@@ -19,7 +19,7 @@ tiny-skia = { version = "0.11", default-features = false, features = ["std", "si
 
 [target.'cfg(windows)'.dependencies]
 # Solo las API de Windows que usa la app (las mismas DLL que trae Windows).
-windows-sys = { version = "0.59", features = [
+windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
