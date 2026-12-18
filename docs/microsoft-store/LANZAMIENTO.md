@@ -69,6 +69,6 @@ individuales](https://blogs.windows.com/windowsdeveloper/2025/09/10/free-develop
 ## Si algo cambia después
 
 - **Cambias los términos o la privacidad:** como en Steam, edita los cuatro archivos de `docs/legal`, sube su versión y
-  `kTermsVersion` en `src/app.h`. Si la URL de privacidad cambia, actualízala en *Propiedades*.
+  `TERMS_VERSION` en `src/config.rs`. Si la URL de privacidad cambia, actualízala en *Propiedades*.
 - **Añades algo que use internet en la versión de la tienda:** cambia antes la privacidad, explícalo en las notas
   para la certificación y en la ficha, y recuerda que las actualizaciones las sigue haciendo Microsoft Store.

@@ -32,10 +32,10 @@ con `GetAsyncKeyState` si está pulsado el botón del ratón que elegiste. Detal
 
 ## Cómo se hace cumplir
 
-- [`tools/politica/verificar.py`](../tools/politica/verificar.py) busca en `src/` y `rust/src/` las funciones de Windows que
+- [`tools/politica/verificar.py`](../tools/politica/verificar.py) busca en `src/` las funciones de Windows que
   romperían estas reglas (memoria de otros procesos, inyección, ganchos, entrada simulada, drivers, captura,
   antidepuración, red) y lee la tabla de importaciones del `.exe` para comprobar que solo usa DLL de Windows
-  permitidas. La red (WinHTTP) solo se acepta dentro de `src/update.cpp` y, en la versión en Rust, de `rust/src/win/update.rs`.
+  permitidas. La red (WinHTTP) solo se acepta dentro de `src/win/update.rs`.
 - El flujo [`politica`](../.github/workflows/politica.yml) lo ejecuta en cada cambio y en cada pull request, y el
   flujo `release` lo ejecuta antes de crear cada versión. Si falla, el cambio no debe entrar.
 - Cualquier contribución que necesite saltarse una regla se rechaza (ver [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -94,7 +94,7 @@ Crosshair T1 follows these rules, and CI enforces them on every change
 4. No input automation: no `SendInput`, macros or aim assistance.
 5. No screen capture or analysis.
 6. Static crosshair: no recoil or spread tracking, no game data.
-7. No telemetry or ads. The only network access is the optional, off-by-default updater (`src/update.cpp`, or `rust/src/win/update.rs` in the Rust version), which
+7. No telemetry or ads. The only network access is the optional, off-by-default updater (`src/win/update.rs`), which
    only talks to this repository's GitHub releases and verifies SHA-256 checksums.
 8. No evasion: no packing, obfuscation, anti-debugging, window renaming or capture hiding.
 9. Open source, with CI-built binaries, signed build provenance and SHA-256 checksums.

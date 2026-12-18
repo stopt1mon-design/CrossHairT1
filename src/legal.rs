@@ -3,10 +3,10 @@
 //! Términos de uso y privacidad: los mismos archivos de docs/legal que se publican en el repositorio van dentro
 //! del .exe, así que lo que se acepta en la app es exactamente lo publicado.
 
-pub const TERMS_ES: &str = include_str!("../../docs/legal/TERMINOS.md");
-pub const TERMS_EN: &str = include_str!("../../docs/legal/TERMS.md");
-pub const PRIVACY_ES: &str = include_str!("../../docs/legal/PRIVACIDAD.md");
-pub const PRIVACY_EN: &str = include_str!("../../docs/legal/PRIVACY.md");
+pub const TERMS_ES: &str = include_str!("../docs/legal/TERMINOS.md");
+pub const TERMS_EN: &str = include_str!("../docs/legal/TERMS.md");
+pub const PRIVACY_ES: &str = include_str!("../docs/legal/PRIVACIDAD.md");
+pub const PRIVACY_EN: &str = include_str!("../docs/legal/PRIVACY.md");
 
 /// "[texto](url)" pasa a "texto (url)", y si el texto ya es la url, solo la url.
 fn plain_links(line: &str) -> String {

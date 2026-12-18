@@ -17,7 +17,7 @@ FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
 def reticle(d, cx, cy, size):
-    """Cruz con hueco y punto central, con las mismas proporciones que tools/make_icon.cpp."""
+    """Cruz con hueco y punto central, con las mismas proporciones que el icono de res/icon.ico."""
     t = max(2 * SS, round(size / 14))
     gap = max(SS, size // 9)
     length = size // 2 - gap - max(2 * SS, size // 8)

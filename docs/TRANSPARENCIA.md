@@ -21,7 +21,7 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Capturar ni analizar la pantalla | No lee píxeles de la pantalla ni de otras ventanas |
 | Registrar el teclado o el ratón | No usa ganchos de teclado ni de ratón; solo `RegisterHotKey` para sus propios atajos. Única excepción: si activas *Ocultar la mira al apuntar* (desactivada por defecto), consulta cada 10 ms con `GetAsyncKeyState` si está pulsado el botón del ratón que hayas elegido para apuntar (derecho, central, lateral 1 o lateral 2; clave `boton_apuntar` de `crosshair.ini`), y nada más: nunca lee el teclado, ni la posición del ratón, ni nada del juego. No guarda ni envía esa información |
 | Mover el ratón, disparar o apuntar | No usa `SendInput` ni `mouse_event` |
-| Conectarse a internet por su cuenta | No hay telemetría ni anuncios. No usa sockets ni WinINet. WinHTTP solo está en `src/update.cpp` y solo se usa si activas las *Actualizaciones automáticas* (ver abajo) |
+| Conectarse a internet por su cuenta | No hay telemetría ni anuncios. No usa sockets ni WinINet. WinHTTP solo está en `src/win/update.rs` y solo se usa si activas las *Actualizaciones automáticas* (ver abajo) |
 | Pedir permisos de administrador | El manifiesto pide `asInvoker`: se ejecuta con los permisos normales del usuario |
 
 ## Qué SÍ toca en el sistema
@@ -38,13 +38,14 @@ superposiciones de Discord, Steam o los contadores de FPS.
 | Claves `actualizaciones` y `actualizaciones_ultima` | `crosshair.ini` | Recordar si aceptaste las actualizaciones y no comprobar más de una vez al día |
 | `CrosshairT1.exe.new` y `CrosshairT1.exe.old` | Junto al `.exe` | Solo al instalar una actualización: el nuevo se descarga como `.new`, el actual pasa a `.old` y se borra en el siguiente inicio |
 
-Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `shell32`, `dwmapi`, `advapi32`, `comdlg32`
-y `winhttp` (solo para las actualizaciones).
+Bibliotecas que usa, todas incluidas en Windows: `user32`, `gdi32`, `gdiplus`, `shell32`, `dwmapi`, `advapi32`, `comdlg32`,
+`uxtheme` (barras de desplazamiento oscuras) y `winhttp` (solo para las actualizaciones). La biblioteca estándar de Rust
+añade `kernel32`, `ntdll` y `bcryptprimitives` para archivos, hilos y números aleatorios.
 
 ## Actualizaciones automáticas (opcionales)
 
 La primera vez que se abre, la app pregunta si quieres actualizaciones automáticas. Hasta que dices que sí, no se
-conecta a nada. Si las activas (o las cambias en *Configuración > General*), [`src/update.cpp`](../src/update.cpp):
+conecta a nada. Si las activas (o las cambias en *Configuración > General*), [`src/win/update.rs`](../src/win/update.rs):
 
 1. Como mucho una vez al día, o al pulsar *Buscar ahora*, hace un `GET` por HTTPS a
    `https://api.github.com/repos/stopt1mon-design/CrossHairT1/releases/latest`. No envía ningún dato tuyo ni de la
@@ -92,7 +93,7 @@ the MSIX build: the package startup task, disabled by default and controlled by 
 Likewise, if the user picks an "Image" background for the settings window, it reads that local image (chosen in the
 same dialog or stored as `fondo_imagen` in `crosshair.ini`), scales it to the window and closes it.
 
-Network access exists only in `src/update.cpp` and only if the user accepts optional automatic updates (asked once;
+Network access exists only in `src/win/update.rs` and only if the user accepts optional automatic updates (asked once;
 off until accepted). Then, at most once a day, it sends an HTTPS GET to the public GitHub API for this repository's
 latest release, downloads `CrosshairT1.exe` and `SHA256SUMS.txt` only from this repository's release URLs, verifies
 the SHA-256 checksum and swaps the executable for the next start (`.new`/`.old` files next to it). It sends no user

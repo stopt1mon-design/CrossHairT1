@@ -16,7 +16,8 @@
 3. Ejecuta la comprobación anti-cheat: `python tools/politica/verificar.py`.
 4. Abre un pull request explicando qué cambia y por qué. Si cambia la interfaz, añade una captura.
 
-Estilo: C++17, Win32 puro y solo bibliotecas que ya trae Windows. Comentarios en español.
+Estilo: Rust estable, `cargo fmt` y `cargo clippy` sin avisos, Win32 directo (`windows-sys`) y solo bibliotecas que ya
+trae Windows. Comentarios en español.
 
 ## Reglas que no se negocian
 

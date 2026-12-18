@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
-//! Ajustes, plantillas, atajos y el archivo crosshair.ini (el mismo formato que la versión en C++).
+//! Ajustes, plantillas, atajos y el archivo crosshair.ini (el mismo formato que la versión 1, escrita en C++).
 //! No depende de Windows: la lectura y escritura del disco la hace `win::app`.
 
 use crate::crosshair::{Crosshair, Rgb, Shape};

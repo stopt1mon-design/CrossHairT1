@@ -7,7 +7,7 @@ con fuentes está en las notas del proyecto.
 
 - [x] Términos de uso y política de privacidad en español e inglés: [`docs/legal`](../legal).
 - [x] La app los muestra al abrirse la primera vez y no hace nada (ni crea archivos ni muestra la mira) hasta que se
-      aceptan. Si cambian, se sube `kTermsVersion` en `src/app.h` y la app vuelve a pedirlos.
+      aceptan. Si cambian, se sube `TERMS_VERSION` en `src/config.rs` y la app vuelve a pedirlos.
 - [x] Pantalla de permisos dentro de la misma ventana (pestaña *Privacidad y permisos*): qué toca la app en el PC y qué
       es opcional.
 - [x] Se pueden volver a leer desde el icono de la bandeja: *Términos y privacidad*.
@@ -64,6 +64,6 @@ Los tiempos de espera empiezan a contar en el paso 4, así que conviene hacer lo
 ## Si algo cambia después del lanzamiento
 
 - **Cambias los términos o la privacidad:** edita los cuatro archivos de `docs/legal`, sube su número de versión y
-  `kTermsVersion` en `src/app.h`. La app los pedirá de nuevo a todo el mundo.
+  `TERMS_VERSION` en `src/config.rs`. La app los pedirá de nuevo a todo el mundo.
 - **Añades algo que use internet o recoja datos:** primero hay que cambiar la política de privacidad y
   `TRANSPARENCIA.md`, y la función tiene que estar desactivada hasta que el usuario la acepte.

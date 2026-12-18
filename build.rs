@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
-// Recursos del .exe (icono, manifiesto y datos de versión), los mismos de res/ que usa la versión en C++.
+// Recursos del .exe (icono, manifiesto y datos de versión), que están en res/.
 use std::{env, fs, path::PathBuf};
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../res/icon.ico");
-    println!("cargo:rerun-if-changed=../res/app.manifest");
+    println!("cargo:rerun-if-changed=res/icon.ico");
+    println!("cargo:rerun-if-changed=res/app.manifest");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("..").join("res");
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("res");
     let esc = |p: PathBuf| p.to_string_lossy().replace('\\', "/");
     let version = env::var("CARGO_PKG_VERSION").unwrap();
     let nums: Vec<&str> = version.split(['.', '-']).take(3).collect();

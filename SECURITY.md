@@ -50,7 +50,7 @@ publica versiones debe tener activada la verificación en dos pasos.
 
 ## Protecciones del repositorio
 
-- **CodeQL** analiza el código C++ en cada cambio y cada semana (consultas `security-extended`).
+- **CodeQL** analiza el código Rust en cada cambio y cada semana (consultas `security-extended`).
 - **OpenSSF Scorecard** puntúa públicamente las prácticas de seguridad del proyecto.
 - **Dependabot** mantiene al día las acciones de GitHub, que están fijadas por su hash de commit.
 - Los flujos de trabajo tienen permisos de solo lectura salvo lo imprescindible para publicar.

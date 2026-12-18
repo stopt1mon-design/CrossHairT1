@@ -60,7 +60,7 @@
   <Capabilities>
     <!--
       Única capacidad: es una app de escritorio Win32 (obligatoria para cualquier .exe clásico empaquetado).
-      Sin internetClient. Empaquetada, la app desactiva su actualizador (UpdateSupported en src/update.cpp):
+      Sin internetClient. Empaquetada, la app desactiva su actualizador (update::supported en src/win/update.rs):
       la actualiza Microsoft Store y no se conecta a internet. Justificación para Partner Center en docs/microsoft-store/TIENDA.md.
     -->
     <rescap:Capability Name="runFullTrust" />
