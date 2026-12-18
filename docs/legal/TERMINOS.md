@@ -1,12 +1,14 @@
 # Términos de uso de Crosshair T1
 
-Versión 1, en vigor desde el 7 de octubre de 2026.
+Versión 2, en vigor desde el 13 de diciembre de 2026.
 
 Al instalar o usar Crosshair T1 (en adelante, "la app") aceptas estos términos. Si no estás de acuerdo, no la uses.
 
 ## 1. Qué es la app
 
 Crosshair T1 es una mira superpuesta para Windows. Dibuja una mira estática en una ventana transparente que queda encima de los demás programas. No modifica, lee ni controla ningún juego ni ningún otro programa.
+
+Si activas las *Actualizaciones automáticas* (opcionales), la app descarga e instala sola las versiones nuevas publicadas en el repositorio oficial de GitHub, después de comprobar su huella SHA-256. Puedes desactivarlas cuando quieras en Configuración > General. La versión de Steam la actualiza Steam.
 
 ## 2. Licencia
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Ventana de términos de uso y privacidad: se acepta la primera vez y cada vez que sube kTermsVersion.
 // Los textos son los de docs/legal (van dentro del .exe como recursos), así que lo que se acepta en la app
 // es exactamente lo publicado en el repositorio.
@@ -161,10 +163,10 @@ void SetTexts() {
     SetWindowTextW(st.title, st.askToAccept ? (en ? L"Before you start" : L"Antes de empezar")
                                             : (en ? L"Terms and privacy" : L"Términos y privacidad"));
     SetWindowTextW(st.intro,
-                   en ? L"Crosshair T1 is free, has no ads and collects no data at all: it never connects to the "
-                        L"internet. Some games and tournaments ban external crosshairs; check their rules."
-                      : L"Crosshair T1 es gratis, no tiene anuncios y no recopila ningún dato: nunca se conecta a "
-                        L"internet. Algunos juegos y torneos prohíben las miras externas; revisa sus normas.");
+                   en ? L"Crosshair T1 is free, has no ads and collects no data. It only goes online if you turn "
+                        L"on updates. Some games and tournaments ban external crosshairs; check their rules."
+                      : L"Crosshair T1 es gratis, sin anuncios y no recopila datos. Solo usa internet si activas las "
+                        L"actualizaciones. Algunos juegos y torneos prohíben miras externas; revisa sus normas.");
     SetWindowTextW(st.tabTerms, en ? L"Terms of use" : L"Términos de uso");
     SetWindowTextW(st.tabPrivacy, en ? L"Privacy and permissions" : L"Privacidad y permisos");
     SetWindowTextW(st.check, en ? L"I have read and accept the Terms of use and the Privacy policy"

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 """Genera las imágenes de la tienda y la biblioteca de Steam de Crosshair T1 (arte propio, sin contenido ajeno).
 
 Uso: python tools/steam/capsulas.py carpeta_de_salida
