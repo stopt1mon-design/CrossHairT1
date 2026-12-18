@@ -23,15 +23,15 @@ Un único `.exe` de menos de 1 MB, sin instalador, que se actualiza solo si quie
 
 </div>
 
-![Crosshair T1: ventana de configuración, mira en el centro y ventana mini](docs/captura.png)
+![Crosshair T1: ventana de configuración con la galería de miras y la vista previa](docs/captura.png)
 
 <table>
   <tr>
-    <td><img src="docs/captura-galeria.png" alt="Galería de 12 miras listas"></td>
+    <td><img src="docs/captura-galeria.png" alt="Forma: largo, grosor, separación y estilo"></td>
     <td><img src="docs/captura-brillo.png" alt="Color RGB, opacidad y brillo (bloom)"></td>
   </tr>
   <tr>
-    <td align="center">Galería de 12 miras listas</td>
+    <td align="center">Forma, medidas y estilo</td>
     <td align="center">Color, opacidad y brillo (bloom)</td>
   </tr>
 </table>
@@ -98,47 +98,37 @@ Algunos juegos, ligas y torneos prohíben cualquier mira externa: revisa sus nor
 
 ## Compilar
 
-> **Versión 2 en Rust (en pruebas)**: la carpeta [`rust/`](rust/) contiene la misma app reescrita en Rust con una interfaz nueva. Se compila con `cargo build --release` dentro de `rust/`; detalles en [rust/README.md](rust/README.md). Hasta que se publique, las versiones oficiales siguen saliendo del código C++ de abajo.
-
-Para la versión en C++ solo necesitas un compilador de C++17 para Windows.
-
-**Con Visual Studio**: abre *Developer Command Prompt for VS* en la carpeta del proyecto y ejecuta `build.bat`. El ejecutable queda en `build\CrosshairT1.exe`.
-
-**Con CMake** (Visual Studio o MinGW):
-
-```bat
-cmake -S . -B build
-cmake --build build --config Release
-ctest --test-dir build -C Release
-```
-
-**Con MinGW-w64** (también desde Linux):
+Crosshair T1 está escrito en Rust. Necesitas [Rust](https://rustup.rs) estable.
 
 ```sh
-x86_64-w64-mingw32-windres res/app.rc -O coff -o app.res.o
-x86_64-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static -s \
-  src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/consent.cpp src/crosshair.cpp \
-  src/update.cpp src/update_core.cpp app.res.o -o CrosshairT1.exe \
-  -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32 -lcomdlg32 -lwinhttp
+cargo build --release   # en Windows con Visual Studio: target/release/CrosshairT1.exe
+cargo test
 ```
 
-Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y el `.exe` queda disponible para descargar.
+**Desde Linux** con MinGW-w64:
+
+```sh
+rustup target add x86_64-pc-windows-gnu
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+Cada cambio en GitHub se compila y se prueba en Windows (pestaña *Actions*), y el `.exe` queda disponible para descargar. La versión 1.0 estaba escrita en C++; la 2.0 lee el mismo `crosshair.ini` y los mismos códigos, así que tu configuración se conserva.
 
 ### Estructura
 
 | Archivo | Contenido |
 |---|---|
-| `src/crosshair.cpp` | Dibujo de la mira y códigos T1 y de CS2 (sin dependencias de Windows) |
-| `src/main.cpp` | Ventana de la mira, centrado, bandeja, atajos e inicio con Windows |
-| `src/ui.cpp` | Ventana mini y ventana de configuración (GDI+) |
-| `src/image.cpp` | Mira con imagen propia (PNG) |
-| `src/config.cpp` | Lectura y guardado de `crosshair.ini`, plantillas |
-| `src/consent.cpp` | Ventana de términos de uso y privacidad |
-| `src/update.cpp` | Actualizaciones opcionales desde GitHub (el único código que usa la red) |
-| `src/update_core.cpp` | Versiones, SHA-256 y lectura de la respuesta de GitHub (probado en `tests/`) |
-| `tests/crosshair_test.cpp` | Pruebas del dibujo, de los códigos T1 y de CS2 y del actualizador |
+| `src/crosshair.rs` | Dibujo de la mira y códigos T1 y de CS2 (sin dependencias de Windows) |
+| `src/config.rs` | Ajustes, plantillas y lectura/escritura de `crosshair.ini` |
+| `src/update_core.rs` | Versiones, SHA-256 y lectura de la respuesta de GitHub |
+| `src/i18n.rs`, `src/legal.rs` | Textos en español e inglés y términos incluidos en el `.exe` |
+| `src/win/app.rs` | Ventana de la mira, centrado, bandeja, atajos e inicio con Windows |
+| `src/win/ui.rs`, `src/win/gfx.rs` | Controles de la interfaz y dibujo (tiny-skia y texto de Windows) |
+| `src/win/pages.rs`, `src/win/panels.rs` | Secciones de configuración, ventana mini y ventana de términos |
+| `src/win/image.rs` | Mira con imagen propia |
+| `src/win/update.rs` | Actualizaciones opcionales desde GitHub (el único código que usa la red) |
 | `tools/politica/verificar.py` | Comprobación de las reglas anti-cheat |
-| `res/` | Icono, manifiesto y datos de versión del `.exe` (`tools/make_icon.cpp` regenera el icono) |
+| `res/` | Icono y manifiesto del `.exe` (`build.rs` añade los datos de versión) |
 
 ## Seguridad y origen
 

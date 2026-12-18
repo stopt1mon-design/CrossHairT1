@@ -10,6 +10,24 @@ permissions:
   contents: read
 
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preparar Rust y MinGW-w64
+        run: |
+          rustup target add x86_64-pc-windows-gnu
+          rustup component add rustfmt clippy
+          sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+      - name: Formato
+        run: cargo fmt --check
+      - name: Pruebas (dibujo, códigos de CS2 y T1, crosshair.ini, términos y actualizador)
+        run: cargo test --locked
+      - name: Clippy
+        run: cargo clippy --locked --target x86_64-pc-windows-gnu -- -D warnings
+
   windows:
     runs-on: windows-latest
     permissions:
@@ -20,34 +38,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Configurar
-        run: cmake -S . -B build -A x64
       - name: Compilar
-        run: cmake --build build --config Release
+        run: cargo build --release --locked
       - name: Probar
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: cargo test --release --locked
       - name: Calcular SHA-256
         shell: pwsh
         run: |
-          $h = (Get-FileHash build/Release/CrosshairT1.exe -Algorithm SHA256).Hash.ToLower()
-          "$h  CrosshairT1.exe" | Out-File -Encoding ascii build/Release/SHA256SUMS.txt
-          Get-Content build/Release/SHA256SUMS.txt
+          $h = (Get-FileHash target/release/CrosshairT1.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  CrosshairT1.exe" | Out-File -Encoding ascii target/release/SHA256SUMS.txt
+          Get-Content target/release/SHA256SUMS.txt
+          "Tamaño: $((Get-Item target/release/CrosshairT1.exe).Length) bytes"
       # Deja constancia firmada de que este .exe salió de este repositorio y de este commit (en repos públicos).
       - name: Atestar procedencia
         if: github.event_name == 'push' && github.event.repository.private == false
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: build/Release/CrosshairT1.exe
+          subject-path: target/release/CrosshairT1.exe
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: CrosshairT1
           path: |
-            build/Release/CrosshairT1.exe
-            build/Release/SHA256SUMS.txt
+            target/release/CrosshairT1.exe
+            target/release/SHA256SUMS.txt
       # Comprueba en cada cambio que el paquete de Microsoft Store se sigue pudiendo crear (identidad de prueba).
       - name: Empaquetar MSIX (prueba)
         shell: pwsh
-        run: ./packaging/msix/build-msix.ps1 -Exe build/Release/CrosshairT1.exe -Version 1.0.0.0
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          ./packaging/msix/build-msix.ps1 -Exe target/release/CrosshairT1.exe -Version "$v.0"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: CrosshairT1-msix-prueba

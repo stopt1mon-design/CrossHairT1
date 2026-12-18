@@ -55,7 +55,7 @@ las capturas no muestran juegos con violencia: solo la ventana de la app y la mi
 Partner Center la detecta en el paquete y pide justificarla (*Opciones de envío > Capacidades restringidas*). Texto
 para pegar (en inglés, lo lee un revisor):
 
-> Crosshair T1 is a classic Win32 desktop application (C++, no runtime dependencies) packaged as MSIX with the Desktop
+> Crosshair T1 is a classic Win32 desktop application (Rust, no runtime dependencies) packaged as MSIX with the Desktop
 > Bridge. runFullTrust is required for any packaged Win32 .exe to run. The app uses it only to create its own
 > transparent, click-through, topmost window that draws a static crosshair, a tray icon, its own global hotkeys
 > (RegisterHotKey) and its settings file in the package's LocalAppData folder. It requests no other capability. The

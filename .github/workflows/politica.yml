@@ -18,15 +18,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Instalar MinGW-w64
-        run: sudo apt-get update -q && sudo apt-get install -y -q g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
-      - name: Compilar con MinGW
+      - name: Preparar Rust y MinGW-w64
         run: |
-          mkdir -p out
-          x86_64-w64-mingw32-windres res/app.rc -O coff -o out/app.res.o
-          x86_64-w64-mingw32-g++-posix -std=c++17 -O2 -municode -mwindows -static -s -DUNICODE -D_UNICODE -DNOMINMAX \
-            src/main.cpp src/ui.cpp src/image.cpp src/config.cpp src/consent.cpp src/crosshair.cpp \
-            src/update.cpp src/update_core.cpp out/app.res.o \
-            -o out/CrosshairT1.exe -luser32 -lgdi32 -lshell32 -lgdiplus -ldwmapi -ladvapi32 -lcomdlg32 -lwinhttp
+          rustup target add x86_64-pc-windows-gnu
+          sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+      - name: Compilar con MinGW
+        run: cargo build --release --locked --target x86_64-pc-windows-gnu
       - name: Comprobar código y tabla de importaciones
-        run: python3 tools/politica/verificar.py out/CrosshairT1.exe
+        run: python3 tools/politica/verificar.py target/x86_64-pc-windows-gnu/release/CrosshairT1.exe
