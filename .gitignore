@@ -10,3 +10,4 @@ latest_build/
 WhatsApp*
 .vs/
 __pycache__/
+rust/target/

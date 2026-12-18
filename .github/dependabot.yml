@@ -1,7 +1,12 @@
-# El programa no tiene dependencias externas; solo se vigilan las acciones de GitHub.
+# La versión en C++ no tiene dependencias externas. La versión en Rust usa dos bibliotecas (rust/Cargo.toml):
+# se vigilan, igual que las acciones de GitHub.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directory: /rust
     schedule:
       interval: weekly

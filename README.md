@@ -98,7 +98,9 @@ Algunos juegos, ligas y torneos prohíben cualquier mira externa: revisa sus nor
 
 ## Compilar
 
-Solo necesitas un compilador de C++17 para Windows.
+> **Versión 2 en Rust (en pruebas)**: la carpeta [`rust/`](rust/) contiene la misma app reescrita en Rust con una interfaz nueva. Se compila con `cargo build --release` dentro de `rust/`; detalles en [rust/README.md](rust/README.md). Hasta que se publique, las versiones oficiales siguen saliendo del código C++ de abajo.
+
+Para la versión en C++ solo necesitas un compilador de C++17 para Windows.
 
 **Con Visual Studio**: abre *Developer Command Prompt for VS* en la carpeta del proyecto y ejecuta `build.bat`. El ejecutable queda en `build\CrosshairT1.exe`.
 
