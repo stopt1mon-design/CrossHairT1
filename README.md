@@ -7,7 +7,9 @@
 **Mira superpuesta para Windows. Gratis, sin anuncios y sin telemetría.**
 Un único `.exe` de menos de 1 MB, sin instalador, que se actualiza solo si quieres.
 
-[![Descargar](https://img.shields.io/github/v/release/stopt1mon-design/CrossHairT1?label=descargar&style=for-the-badge&color=e5484d)](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)
+<a href="https://github.com/stopt1mon-design/CrossHairT1/releases/latest/download/CrosshairT1.exe"><img src="https://img.shields.io/badge/%E2%AC%87%20Descargar%20aqu%C3%AD-CrosshairT1.exe-e5484d?style=for-the-badge" alt="Descargar aquí" height="44"></a>
+
+[![Última versión](https://img.shields.io/github/v/release/stopt1mon-design/CrossHairT1?label=%C3%BAltima%20versi%C3%B3n&color=e5484d)](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)
 
 [![Descargas](https://img.shields.io/github/downloads/stopt1mon-design/CrossHairT1/total?label=descargas)](https://github.com/stopt1mon-design/CrossHairT1/releases)
 [![build](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml/badge.svg)](https://github.com/stopt1mon-design/CrossHairT1/actions/workflows/build.yml)
@@ -36,8 +38,9 @@ Un único `.exe` de menos de 1 MB, sin instalador, que se actualiza solo si quie
 
 ## Descargar
 
-1. Entra en **[Releases](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)** y descarga
-   `CrosshairT1.exe`.
+1. **[Descargar aquí](https://github.com/stopt1mon-design/CrossHairT1/releases/latest/download/CrosshairT1.exe)**
+   (`CrosshairT1.exe`, siempre la última versión). Las notas y la huella SHA-256 de cada versión están en
+   [Releases](https://github.com/stopt1mon-design/CrossHairT1/releases/latest).
 2. Ponlo en una carpeta tuya (por ejemplo `Documentos\CrosshairT1`): ahí guardará su `crosshair.ini`.
 3. Ábrelo. La primera vez acepta los términos y elige si quieres actualizaciones automáticas. La mira aparece en
    el centro de la pantalla.
@@ -167,6 +170,6 @@ El nombre "Crosshair T1" y su icono identifican la versión oficial y no forman 
 
 **Crosshair T1** is a free, ultralight crosshair overlay for Windows: no ads, no telemetry, one sub-1 MB `.exe` with no installer, with optional self-updates from the official GitHub releases (SHA-256 verified; off unless you accept). CS2-style options (length, thickness, gap, outline, dot, T-style, colors, opacity), a 12-crosshair gallery, custom PNG crosshairs, optional bloom, hide-while-aiming, 5 profiles, hotkeys, CS2 code import/export and Spanish/English UI.
 
-- **Download**: [latest release](https://github.com/stopt1mon-design/CrossHairT1/releases/latest). If SmartScreen warns you, choose *More info > Run anyway*; you can verify the file first ([SECURITY.md](SECURITY.md)).
+- **Download**: [CrosshairT1.exe, latest version](https://github.com/stopt1mon-design/CrossHairT1/releases/latest/download/CrosshairT1.exe) ([release notes](https://github.com/stopt1mon-design/CrossHairT1/releases/latest)). If SmartScreen warns you, choose *More info > Run anyway*; you can verify the file first ([SECURITY.md](SECURITY.md)).
 - **Anti-cheat**: a pure click-through overlay; it never touches game processes, memory, input or the screen, enforced in CI ([docs/ANTICHEAT.md](docs/ANTICHEAT.md)). Some games and tournaments still ban external crosshairs: check their rules.
 - **License**: MIT. The "Crosshair T1" name and icon identify the official build; forks should use their own.
