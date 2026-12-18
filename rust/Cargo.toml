@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Dibujo 2D con antialiasing para la interfaz (Rust puro, sin DLL).
-tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 
 [target.'cfg(windows)'.dependencies]
 # Solo las API de Windows que usa la app (las mismas DLL que trae Windows).
