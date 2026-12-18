@@ -5,6 +5,8 @@
 
 #include "app.h"
 
+#include <shlobj.h>
+
 namespace {
 
 Crosshair Make(Shape shape, Rgb color, int length, int thickness, int gap) {
@@ -219,10 +221,10 @@ std::wstring ConfigPath() {
     if (AppIsPackaged()) {
         // La carpeta de instalación de un paquete MSIX es de solo lectura: la configuración va a
         // %LOCALAPPDATA%\CrosshairT1, que Windows guarda aparte para este paquete y borra al desinstalarlo.
+        // Se pide a Windows (no a una variable de entorno, que cualquiera puede cambiar).
         wchar_t local[MAX_PATH];
-        DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
-        if (n > 0 && n < MAX_PATH) {
-            std::wstring dir = std::wstring(local, n) + L"\\CrosshairT1";
+        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, local))) {
+            std::wstring dir = std::wstring(local) + L"\\CrosshairT1";
             CreateDirectoryW(dir.c_str(), nullptr);
             return dir + L"\\crosshair.ini";
         }
