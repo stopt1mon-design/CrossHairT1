@@ -20,11 +20,13 @@ individuales](https://blogs.windows.com/windowsdeveloper/2025/09/10/free-develop
       (la carpeta de instalación de la tienda es de solo lectura).
 - [x] *Iniciar con Windows* en la versión de la tienda usa la tarea de inicio del paquete, desactivada por defecto; el
       botón abre *Configuración > Aplicaciones > Inicio*. La versión normal (`.exe` suelto y Steam) sigue igual.
-- [x] Manifiesto MSIX con una sola capacidad (`runFullTrust`), sin internet: `packaging/msix/AppxManifest.xml`.
+- [x] Manifiesto MSIX con una sola capacidad (`runFullTrust`): `packaging/msix/AppxManifest.xml`.
+- [x] Empaquetada, la app desactiva las actualizaciones automáticas desde GitHub (las hace Microsoft Store, y la
+      política no permite que una app de la tienda se actualice sola), así que no se conecta a internet.
 - [x] Logos del paquete en todos los tamaños: `packaging/msix/Assets` (se regeneran con `tools/msix/assets.py`).
 - [x] Script de empaquetado: `packaging/msix/build-msix.ps1`.
 - [x] GitHub Actions crea un MSIX de prueba en cada cambio y, al publicar una versión (`v*`), el MSIX para la tienda.
-- [x] Política de privacidad y términos versión 2, con la versión de Microsoft Store. La app los pide otra vez.
+- [x] Política de privacidad y términos versión 3, con la versión de Microsoft Store. La app los pide otra vez.
 - [x] Textos de la ficha, respuestas de IARC, justificación de `runFullTrust` y notas para el revisor:
       [TIENDA.md](TIENDA.md).
 
@@ -68,5 +70,5 @@ individuales](https://blogs.windows.com/windowsdeveloper/2025/09/10/free-develop
 
 - **Cambias los términos o la privacidad:** como en Steam, edita los cuatro archivos de `docs/legal`, sube su versión y
   `kTermsVersion` en `src/app.h`. Si la URL de privacidad cambia, actualízala en *Propiedades*.
-- **Añades algo que use internet:** además de la privacidad, hay que declarar `internetClient` en
-  `packaging/msix/AppxManifest.xml` y justificarlo en el envío.
+- **Añades algo que use internet en la versión de la tienda:** cambia antes la privacidad, explícalo en las notas
+  para la certificación y en la ficha, y recuerda que las actualizaciones las sigue haciendo Microsoft Store.

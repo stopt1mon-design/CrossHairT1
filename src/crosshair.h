@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Modelo de la mira, dibujo y códigos de CS2.
 // Este archivo no depende de Windows para poder probarse en cualquier sistema.
 #pragma once

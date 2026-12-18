@@ -58,8 +58,9 @@ para pegar (en inglés, lo lee un revisor):
 > Crosshair T1 is a classic Win32 desktop application (C++, no runtime dependencies) packaged as MSIX with the Desktop
 > Bridge. runFullTrust is required for any packaged Win32 .exe to run. The app uses it only to create its own
 > transparent, click-through, topmost window that draws a static crosshair, a tray icon, its own global hotkeys
-> (RegisterHotKey) and its settings file in the package's LocalAppData folder. It does not request internetClient or any
-> other capability, does not access the network, does not run as administrator (asInvoker), installs no drivers or
+> (RegisterHotKey) and its settings file in the package's LocalAppData folder. It requests no other capability. The
+> self-updater of the standalone build is disabled when the app runs packaged (Microsoft Store handles updates), so the
+> Store build never accesses the network. It does not run as administrator (asInvoker), installs no drivers or
 > services, and does not read or modify other processes. Source code (MIT): https://github.com/stopt1mon-design/CrossHairT1
 
 ## Notas para la certificación
@@ -68,7 +69,8 @@ Las lee una persona (*Opciones de envío > Notas para la certificación*). Texto
 
 > Thank you for reviewing Crosshair T1. It is a free, open-source (MIT) crosshair overlay: it draws a static crosshair
 > in the center of the screen in its own transparent, click-through window, for games running in windowed or
-> borderless mode. No account, no internet connection, no ads, no in-app purchases.
+> borderless mode. No account, no internet connection, no ads, no in-app purchases. The optional self-updater of the
+> standalone .exe is disabled in this packaged build: updates come only from Microsoft Store.
 >
 > How to test:
 > 1. Launch the app. On first run it shows its terms of use and privacy policy; click "Accept". Nothing is created

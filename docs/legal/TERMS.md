@@ -1,12 +1,14 @@
 # Crosshair T1 Terms of Use
 
-Version 2, effective December 18, 2026. Change from version 1: adds the Microsoft Store version (sections 6 and 9).
+Version 3, effective December 18, 2026. Change from version 2: adds the Microsoft Store version (sections 1, 6 and 9).
 
 By installing or using Crosshair T1 ("the app") you accept these terms. If you do not agree, do not use it.
 
 ## 1. What the app is
 
 Crosshair T1 is a crosshair overlay for Windows. It draws a static crosshair in a transparent window that stays on top of other programs. It does not modify, read or control any game or any other program.
+
+If you turn on *Automatic updates* (optional), the app downloads and installs new versions published in the official GitHub repository by itself, after verifying their SHA-256 checksum. You can turn them off at any time in Settings > General. The Steam and Microsoft Store versions are updated by their store.
 
 ## 2. License
 

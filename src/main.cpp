@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 stopt1mon-design. Crosshair T1: https://github.com/stopt1mon-design/CrossHairT1
 // Crosshair T1 - mira superpuesta ultraligera para Windows.
-// Win32 puro: sin dependencias externas, sin red, sin anuncios ni telemetría.
+// Win32 puro: sin dependencias externas, sin anuncios ni telemetría. La única conexión a internet es la de las
+// actualizaciones opcionales (update.cpp), desactivada hasta que el usuario la acepta.
 
 #include "app.h"
 
@@ -15,9 +18,11 @@ const wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const wchar_t kRunValue[] = L"CrosshairT1";
 const UINT kTrayMsg = WM_APP + 1;
 const UINT kShowSettingsMsg = WM_APP + 2;  // enviado por una segunda instancia
+const UINT kUpdateMsg = WM_APP + 3;        // el actualizador terminó (wParam 1 = versión nueva instalada)
 const UINT_PTR kTimerWatch = 1;
 const UINT_PTR kTimerSave = 2;
 const UINT_PTR kTimerAim = 3;
+const UINT_PTR kTimerUpdate = 4;
 const int kHotkeyToggle = 1;
 const int kHotkeyNextProfile = 2;
 
@@ -244,6 +249,8 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_TIMER:
             if (wp == kTimerAim) {
                 PollAimButton();
+            } else if (wp == kTimerUpdate) {
+                UpdateMaybeCheck();
             } else if (wp == kTimerSave) {
                 SaveNow();
             } else if (wp == kTimerWatch) {
@@ -276,6 +283,19 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case kShowSettingsMsg:
             UiShowSettings();
             return 0;
+        case kUpdateMsg:
+            if (wp == 1) {
+                // Aviso en la bandeja: la versión nueva ya está en su sitio y se usará en el próximo inicio.
+                NOTIFYICONDATAW n = g.tray;
+                n.uFlags = NIF_INFO;
+                n.dwInfoFlags = NIIF_INFO;
+                lstrcpynW(n.szInfoTitle, Tr(L"Crosshair T1 actualizada", L"Crosshair T1 updated"),
+                          ARRAYSIZE(n.szInfoTitle));
+                lstrcpynW(n.szInfo, UpdateStatus().c_str(), ARRAYSIZE(n.szInfo));
+                Shell_NotifyIconW(NIM_MODIFY, &n);
+            }
+            UiRefresh(false);
+            return 0;
         case WM_COMMAND:
             switch (LOWORD(wp)) {
                 case kCmdToggle:
@@ -296,6 +316,7 @@ LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterHotKey(hwnd, kHotkeyToggle);
             UnregisterHotKey(hwnd, kHotkeyNextProfile);
             KillTimer(hwnd, kTimerAim);
+            KillTimer(hwnd, kTimerUpdate);
             PostQuitMessage(0);
             return 0;
     }
@@ -447,6 +468,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     AddTrayIcon();
     AppSetVisible(g.settings.visible);
     SetTimer(g.overlay, kTimerWatch, 500, nullptr);
+
+    // Actualizaciones: se pregunta una sola vez y no se conecta nada hasta que el usuario dice que sí.
+    UpdateInit(g.overlay, kUpdateMsg);
+    if (UpdateSupported()) {
+        if (g.settings.updates == 0) {
+            int answer = MessageBoxW(
+                nullptr,
+                Tr(L"¿Quieres que Crosshair T1 se actualice sola?\n\n"
+                   L"Si dices que sí, una vez al día consultará en GitHub si hay una versión nueva oficial, la "
+                   L"descargará, comprobará su huella SHA-256 y la usará la próxima vez que abras la app. No se "
+                   L"envía ningún dato tuyo.\n\nSi dices que no, la app nunca se conectará a internet. Puedes "
+                   L"cambiarlo cuando quieras en Configuración > General.",
+                   L"Do you want Crosshair T1 to update itself?\n\n"
+                   L"If you say yes, once a day it will check GitHub for a new official version, download it, "
+                   L"verify its SHA-256 checksum and use it the next time you open the app. None of your data is "
+                   L"sent.\n\nIf you say no, the app will never go online. You can change this at any time in "
+                   L"Settings > General."),
+                kAppTitle, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND);
+            g.settings.updates = answer == IDYES ? 1 : 2;
+            g.savePending = true;
+            SaveNow();
+        }
+        SetTimer(g.overlay, kTimerUpdate, 60 * 60 * 1000, nullptr);
+        UpdateMaybeCheck();
+    }
     if (!existed) {
         // Primera vez: se crea el archivo y se abre la configuración para que se vea la app.
         g.savePending = true;
