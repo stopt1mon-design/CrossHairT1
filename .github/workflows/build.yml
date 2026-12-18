@@ -44,3 +44,11 @@ jobs:
           path: |
             build/Release/CrosshairT1.exe
             build/Release/SHA256SUMS.txt
+      # Comprueba en cada cambio que el paquete de Microsoft Store se sigue pudiendo crear (identidad de prueba).
+      - name: Empaquetar MSIX (prueba)
+        shell: pwsh
+        run: ./packaging/msix/build-msix.ps1 -Exe build/Release/CrosshairT1.exe -Version 1.0.0.0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CrosshairT1-msix-prueba
+          path: build/msix/*.msix

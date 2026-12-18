@@ -1,6 +1,6 @@
 # Transparencia: qué hace Crosshair T1 en tu PC
 
-Este documento es para usuarios, antivirus, sistemas anti-cheat y tiendas (Steam) que quieran saber exactamente qué
+Este documento es para usuarios, antivirus, sistemas anti-cheat y tiendas (Steam, Microsoft Store) que quieran saber exactamente qué
 hace el programa. Todo lo que se afirma aquí se puede comprobar en el código de [`src/`](../src).
 
 *An English summary is at the end.*
@@ -28,8 +28,8 @@ superposiciones de Discord, Steam o los contadores de FPS.
 
 | Qué | Dónde | Para qué |
 |---|---|---|
-| Archivo `crosshair.ini` | Junto al `.exe` | Guardar la configuración y los perfiles |
-| Valor del registro `CrosshairT1` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Solo si activas *Iniciar con Windows*; se borra al desactivarlo |
+| Archivo `crosshair.ini` | Junto al `.exe`; en la versión de Microsoft Store, en `%LOCALAPPDATA%\CrosshairT1` (la carpeta privada del paquete, que Windows borra al desinstalar) | Guardar la configuración y los perfiles |
+| Valor del registro `CrosshairT1` | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | Solo si activas *Iniciar con Windows*; se borra al desactivarlo. En la versión de Microsoft Store no se usa el registro: es la tarea de inicio `CrosshairT1Startup` del paquete, desactivada por defecto, que se activa en *Configuración > Aplicaciones > Inicio* |
 | Portapapeles | — | Solo al pulsar *Pegar* o *Copiar* un código de mira de CS2 |
 | Imagen PNG propia | Archivo que eliges en tu disco (`GetOpenFileNameW`, `comdlg32`) | Solo con la forma *Imagen*: se lee con GDI+ para dibujarla como mira y su ruta se guarda en `crosshair.ini`. No se copia ni se sube a ningún sitio |
 | Imagen de fondo propia | Archivo que eliges en tu disco (`GetOpenFileNameW`) o la ruta `fondo_imagen` de `crosshair.ini` | Solo si eliges el fondo *Imagen* en la ventana de configuración: se abre con GDI+, se ajusta al tamaño de la ventana y se cierra. Se guardan en `crosshair.ini` las claves `fondo` (liso, mira o imagen), `fondo_imagen` y `fondo_oscurecer`. No se copia ni se sube a ningún sitio |
@@ -55,7 +55,7 @@ conecta a nada. Si las activas (o las cambias en *Configuración > General*), [`
 4. Renombra el `.exe` actual a `.old`, pone el nuevo en su lugar y avisa en la bandeja. El nuevo se usa la próxima
    vez que abras la app. No ejecuta nada, no pide permisos de administrador y no toca nada fuera de su carpeta.
 
-La versión de Steam no usa esto (se detecta por estar dentro de `steamapps`): la actualiza Steam.
+Las versiones de Steam (se detecta por estar dentro de `steamapps`) y de Microsoft Store (se detecta porque la app se ejecuta como paquete MSIX, con `GetCurrentPackageFullName`) no usan esto: las actualiza su tienda.
 
 ## Origen del ejecutable
 
@@ -85,8 +85,9 @@ enables "Hide crosshair while aiming" (off by default), it polls `GetAsyncKeySta
 button the user picked as the aim button (right, middle, side 1 or side 2), and nothing else. It never reads the
 keyboard or the cursor position, uses no keyboard or mouse hooks and never touches the game.
 
-It only writes `crosshair.ini` next to the executable, and an optional `HKCU\...\Run` value when the user enables
-"Start with Windows". It uses the clipboard only when the user imports or exports a CS2 crosshair code. With the
+It only writes `crosshair.ini` next to the executable (in the Microsoft Store/MSIX build: `%LOCALAPPDATA%\CrosshairT1`,
+the package's private folder), and an optional `HKCU\...\Run` value when the user enables "Start with Windows" (in
+the MSIX build: the package startup task, disabled by default and controlled by the user in Windows Settings). It uses the clipboard only when the user imports or exports a CS2 crosshair code. With the
 "Image" shape it reads a local PNG file the user picks through the standard Open dialog (`GetOpenFileNameW`).
 Likewise, if the user picks an "Image" background for the settings window, it reads that local image (chosen in the
 same dialog or stored as `fondo_imagen` in `crosshair.ini`), scales it to the window and closes it.
@@ -95,7 +96,7 @@ Network access exists only in `src/update.cpp` and only if the user accepts opti
 off until accepted). Then, at most once a day, it sends an HTTPS GET to the public GitHub API for this repository's
 latest release, downloads `CrosshairT1.exe` and `SHA256SUMS.txt` only from this repository's release URLs, verifies
 the SHA-256 checksum and swaps the executable for the next start (`.new`/`.old` files next to it). It sends no user
-data, never runs the download and never asks for admin rights. The Steam build (inside `steamapps`) does not use it.
+data, never runs the download and never asks for admin rights. The Steam build (inside `steamapps`) and the Microsoft Store build (running as an MSIX package) do not use it.
 
 Every released binary is built by GitHub Actions from this public repository (MIT license) and carries a signed build
 provenance attestation: `gh attestation verify CrosshairT1.exe -R stopt1mon-design/CrossHairT1`.

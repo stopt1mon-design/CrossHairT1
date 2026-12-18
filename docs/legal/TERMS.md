@@ -1,6 +1,6 @@
 # Crosshair T1 Terms of Use
 
-Version 2, effective December 13, 2026.
+Version 3, effective December 18, 2026. Change from version 2: adds the Microsoft Store version (sections 1, 6 and 9).
 
 By installing or using Crosshair T1 ("the app") you accept these terms. If you do not agree, do not use it.
 
@@ -8,7 +8,7 @@ By installing or using Crosshair T1 ("the app") you accept these terms. If you d
 
 Crosshair T1 is a crosshair overlay for Windows. It draws a static crosshair in a transparent window that stays on top of other programs. It does not modify, read or control any game or any other program.
 
-If you turn on *Automatic updates* (optional), the app downloads and installs new versions published in the official GitHub repository by itself, after verifying their SHA-256 checksum. You can turn them off at any time in Settings > General. The Steam version is updated by Steam.
+If you turn on *Automatic updates* (optional), the app downloads and installs new versions published in the official GitHub repository by itself, after verifying their SHA-256 checksum. You can turn them off at any time in Settings > General. The Steam and Microsoft Store versions are updated by their store.
 
 ## 2. License
 
@@ -34,7 +34,7 @@ If you load your own image as a crosshair or background, the image stays yours a
 
 ## 6. Third-party trademarks
 
-Counter-Strike 2, Steam and Valve are trademarks of Valve Corporation. Other game and anti-cheat names belong to their owners. Crosshair T1 is not affiliated with, sponsored or endorsed by any of them. Importing CS2 crosshair codes is a compatibility feature.
+Counter-Strike 2, Steam and Valve are trademarks of Valve Corporation. Microsoft, Windows and Microsoft Store are trademarks of Microsoft Corporation. Other game and anti-cheat names belong to their owners. Crosshair T1 is not affiliated with, sponsored or endorsed by any of them. Importing CS2 crosshair codes is a compatibility feature.
 
 ## 7. No warranty
 
@@ -46,9 +46,11 @@ To the maximum extent permitted by applicable law, the authors and contributors 
 
 Nothing in these terms limits consumer rights that the law of your country grants you and that cannot be excluded by contract.
 
-## 9. Steam
+## 9. Steam and Microsoft Store
 
 If you get the app from Steam, the [Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/) between you and Valve also applies. What Steam does with your data is governed by Valve's privacy policy, not this app's.
+
+If you get the app from Microsoft Store, Microsoft handles the download, installation and updates under its own terms and its [privacy statement](https://privacy.microsoft.com/privacystatement). Microsoft is not responsible for the app or its support: for any question, use the contact in section 12. The app is the same in every store and free in all of them.
 
 ## 10. Age
 

@@ -7,6 +7,8 @@
 
 #include "app.h"
 
+#include <shlobj.h>
+
 namespace {
 
 Crosshair Make(Shape shape, Rgb color, int length, int thickness, int gap) {
@@ -203,7 +205,33 @@ int KeyIndex(const std::wstring& v, const wchar_t* const* keys, int n, int def) 
 
 const wchar_t kAppTitle[] = L"Crosshair T1";
 
+bool AppIsPackaged() {
+    // GetCurrentPackageFullName existe desde Windows 8; se busca en tiempo de ejecución para no depender de
+    // appmodel.h. Sin paquete devuelve APPMODEL_ERROR_NO_PACKAGE (15700).
+    static const bool packaged = [] {
+        using Fn = LONG(WINAPI*)(UINT32*, PWSTR);
+        HMODULE k32 = GetModuleHandleW(L"kernel32.dll");
+        auto fn = k32 ? reinterpret_cast<Fn>(reinterpret_cast<void*>(GetProcAddress(k32, "GetCurrentPackageFullName")))
+                      : nullptr;
+        if (!fn) return false;
+        UINT32 len = 0;
+        return fn(&len, nullptr) != 15700L;
+    }();
+    return packaged;
+}
+
 std::wstring ConfigPath() {
+    if (AppIsPackaged()) {
+        // La carpeta de instalación de un paquete MSIX es de solo lectura: la configuración va a
+        // %LOCALAPPDATA%\CrosshairT1, que Windows guarda aparte para este paquete y borra al desinstalarlo.
+        // Se pide a Windows (no a una variable de entorno, que cualquiera puede cambiar).
+        wchar_t local[MAX_PATH];
+        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, local))) {
+            std::wstring dir = std::wstring(local) + L"\\CrosshairT1";
+            CreateDirectoryW(dir.c_str(), nullptr);
+            return dir + L"\\crosshair.ini";
+        }
+    }
     wchar_t buf[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
     std::wstring path(buf, n);

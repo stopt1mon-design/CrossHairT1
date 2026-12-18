@@ -82,7 +82,7 @@ archivo modificado.
 3. **Configuración avanzada** (o doble clic en el icono): se abre la ventana grande con todas las opciones. Se coloca a la izquierda para que veas la mira real en el centro mientras la ajustas; la vista previa puede ampliarse a 2x o 4x y cambiar de fondo.
 4. **Clic derecho en el icono**: mostrar u ocultar, configuración o salir.
 
-Todo se guarda solo en `crosshair.ini`, junto al `.exe`. Ese archivo también se puede editar a mano y los cambios se aplican al guardarlo.
+Todo se guarda solo en `crosshair.ini`, junto al `.exe` (en la versión de Microsoft Store, en `%LOCALAPPDATA%\CrosshairT1`). Ese archivo también se puede editar a mano y los cambios se aplican al guardarlo.
 
 > Funciona con juegos en **modo ventana** o **ventana sin bordes** (borderless). En pantalla completa exclusiva Windows no deja dibujar encima de otro programa, así que cambia el juego a ventana sin bordes.
 

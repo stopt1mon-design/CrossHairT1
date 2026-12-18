@@ -216,7 +216,9 @@ DWORD WINAPI Worker(LPVOID) {
 }  // namespace
 
 bool UpdateSupported() {
-    // La versión de Steam se actualiza desde Steam.
+    // Las versiones de Steam y de Microsoft Store las actualiza su tienda (la de Microsoft Store, además, está en
+    // una carpeta de solo lectura y la política de la tienda no permite que la app se actualice sola).
+    if (AppIsPackaged()) return false;
     std::wstring path = ExePath();
     CharLowerW(path.data());
     return path.find(L"\\steamapps\\") == std::wstring::npos;
@@ -257,8 +259,11 @@ void UpdateMaybeCheck() {
 }
 
 std::wstring UpdateStatus() {
-    if (!UpdateSupported()) return Tr(L"La versión de Steam se actualiza sola desde Steam.",
-                                      L"The Steam version is updated by Steam.");
+    if (!UpdateSupported()) {
+        if (AppIsPackaged()) return Tr(L"La versión de Microsoft Store se actualiza desde Microsoft Store.",
+                                       L"The Microsoft Store version is updated by Microsoft Store.");
+        return Tr(L"La versión de Steam se actualiza sola desde Steam.", L"The Steam version is updated by Steam.");
+    }
     if (AppSettings().updates != 1) {
         return Tr(L"Desactivadas: la app no se conecta a internet. Versión ", L"Off: the app never goes online. Version ") +
                Widen(CT1_VERSION_STR) + L".";
