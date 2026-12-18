@@ -42,3 +42,29 @@ jobs:
         run: |
           gh release create "$env:TAG" build/Release/CrosshairT1.exe build/Release/SHA256SUMS.txt `
             --repo "$env:GITHUB_REPOSITORY" --title "Crosshair T1 $env:TAG" --generate-notes
+      # Paquete para Microsoft Store, con la identidad de Partner Center guardada en las variables del repositorio
+      # (Settings > Secrets and variables > Actions > Variables). No se adjunta a la versión de GitHub: va sin firmar
+      # y solo sirve para subirlo a Partner Center, que lo firma al publicarlo.
+      - name: Empaquetar MSIX para Microsoft Store
+        if: vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != ''
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+          MSIX_DISPLAY_NAME: ${{ vars.MSIX_DISPLAY_NAME }}
+        run: |
+          $v = ($env:TAG -replace '^v', '') -replace '-.*$', ''
+          $parts = @($v.Split('.') + @('0', '0', '0'))[0..2]
+          $display = if ($env:MSIX_DISPLAY_NAME) { $env:MSIX_DISPLAY_NAME } else { 'Crosshair T1' }
+          $pubName = if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $env:MSIX_PUBLISHER_DISPLAY_NAME } else { 'stopt1mon-design' }
+          ./packaging/msix/build-msix.ps1 -Exe build/Release/CrosshairT1.exe -Version "$($parts -join '.').0" `
+            -IdentityName $env:MSIX_IDENTITY_NAME -Publisher $env:MSIX_PUBLISHER `
+            -PublisherDisplayName $pubName -DisplayName $display
+      - name: Guardar MSIX
+        if: vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CrosshairT1-msix-store
+          path: build/msix/*.msix

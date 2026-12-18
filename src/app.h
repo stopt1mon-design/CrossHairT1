@@ -20,7 +20,7 @@
 
 constexpr int kProfileCount = 5;
 // Versión de docs/legal. Si se sube, la app vuelve a pedir que se acepten los términos.
-constexpr int kTermsVersion = 1;
+constexpr int kTermsVersion = 2;
 extern const wchar_t kAppTitle[];
 
 struct Hotkey {
@@ -58,6 +58,8 @@ struct Preset {
 bool UiEnglish();  // idioma de la interfaz según los ajustes
 // Texto de la interfaz en el idioma activo.
 inline const wchar_t* Tr(const wchar_t* es, const wchar_t* en) { return UiEnglish() ? en : es; }
+// true si la app se ejecuta instalada como paquete MSIX (versión de Microsoft Store).
+bool AppIsPackaged();
 std::wstring ConfigPath();
 Settings DefaultSettings();
 bool LoadSettings(Settings& s);  // false si el archivo no existía

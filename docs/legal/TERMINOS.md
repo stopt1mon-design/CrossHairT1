@@ -1,6 +1,6 @@
 # Términos de uso de Crosshair T1
 
-Versión 1, en vigor desde el 7 de octubre de 2026.
+Versión 2, en vigor desde el 18 de diciembre de 2026. Cambio respecto a la versión 1: se añade la versión de Microsoft Store (apartados 6 y 9).
 
 Al instalar o usar Crosshair T1 (en adelante, "la app") aceptas estos términos. Si no estás de acuerdo, no la uses.
 
@@ -32,7 +32,7 @@ Si cargas una imagen propia como mira o como fondo, la imagen sigue siendo tuya 
 
 ## 6. Marcas de terceros
 
-Counter-Strike 2, Steam y Valve son marcas de Valve Corporation. Otros nombres de juegos y anti-trampas pertenecen a sus dueños. Crosshair T1 no está afiliada, patrocinada ni aprobada por ninguno de ellos. La importación de códigos de mira de CS2 es una función de compatibilidad.
+Counter-Strike 2, Steam y Valve son marcas de Valve Corporation. Microsoft, Windows y Microsoft Store son marcas de Microsoft Corporation. Otros nombres de juegos y anti-trampas pertenecen a sus dueños. Crosshair T1 no está afiliada, patrocinada ni aprobada por ninguno de ellos. La importación de códigos de mira de CS2 es una función de compatibilidad.
 
 ## 7. Sin garantía
 
@@ -44,9 +44,11 @@ En la medida máxima que permita la ley aplicable, los autores y colaboradores n
 
 Nada en estos términos limita los derechos que te reconozca como consumidor la ley de tu país y que no se puedan excluir por contrato.
 
-## 9. Steam
+## 9. Steam y Microsoft Store
 
 Si descargas la app desde Steam, también se aplica el [Acuerdo de Suscriptor de Steam](https://store.steampowered.com/subscriber_agreement/) entre tú y Valve. Lo que Steam haga con tus datos se rige por la política de privacidad de Valve, no por la de esta app.
+
+Si descargas la app desde Microsoft Store, la descarga, la instalación y las actualizaciones las gestiona Microsoft según sus propios términos y su [declaración de privacidad](https://privacy.microsoft.com/privacystatement). Microsoft no es responsable de la app ni de su soporte: para cualquier duda, usa el contacto del apartado 12. La app es la misma en todas las tiendas y es gratis en todas.
 
 ## 10. Edad
 

@@ -4,6 +4,7 @@
 #include "app.h"
 
 #include <commdlg.h>
+#include <shellapi.h>
 #include <objidl.h>
 
 #include <algorithm>
@@ -983,9 +984,20 @@ void BuildGeneralTab(Builder& b) {
     b.Label(Tr(L"Idioma", L"Language"));
     b.Segmented({Tr(L"Automático", L"Automatic"), L"Español", L"English"}, [] { return AppSettings().language; },
                 [](int v) { AppSettings().language = v; }, true, 32, 12);
-    b.Toggle(Tr(L"Iniciar con Windows", L"Start with Windows"), [] { return AppAutostart() ? 1 : 0; },
-             [](int v) { AppSetAutostart(v != 0); });
-    b.Widgets().back().uiOnly = true;
+    if (AppIsPackaged()) {
+        // En la versión de Microsoft Store el inicio con Windows lo controla Windows (tarea de inicio del
+        // paquete, desactivada por defecto): se activa o desactiva en Configuración > Aplicaciones > Inicio.
+        b.Button(Tr(L"Iniciar con Windows…", L"Start with Windows…"),
+                 [] { ShellExecuteW(nullptr, L"open", L"ms-settings:startupapps", nullptr, nullptr, SW_SHOWNORMAL); });
+        b.Info([] {
+            return std::wstring(Tr(L"Se activa en Configuración de Windows > Aplicaciones > Inicio.",
+                                   L"Turn it on in Windows Settings > Apps > Startup."));
+        }, 22, 8);
+    } else {
+        b.Toggle(Tr(L"Iniciar con Windows", L"Start with Windows"), [] { return AppAutostart() ? 1 : 0; },
+                 [](int v) { AppSetAutostart(v != 0); });
+        b.Widgets().back().uiOnly = true;
+    }
     int slot = AppSettings().active;
     b.Button(Tr(L"Restablecer este perfil", L"Reset this profile"), [slot] {
         AppSettings().profiles[slot] = DefaultSettings().profiles[slot];
